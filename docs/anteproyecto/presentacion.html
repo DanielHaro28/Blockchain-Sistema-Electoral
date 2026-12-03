@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Votación Electoral sobre Solana con Gobernanza Multifirma</title>
+  <style>
+    :root {
+      --bg-outer: #E5E7EB;
+      --bg-slide: #FAF9F6;
+      --surface: #FFFFFF;
+      --surface-soft: #F1F5F9;
+      --navy: #0F2942;
+      --navy-soft: #1E3A5F;
+      --text: #0F172A;
+      --text-muted: #475569;
+      --text-subtle: #64748B;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+
+      --emerald: #059669;
+      --emerald-dark: #065F46;
+      --emerald-bg: #ECFDF5;
+      --emerald-border: #A7F3D0;
+
+      --error: #DC2626;
+      --error-bg: #FEF2F2;
+      --error-border: #FECACA;
+
+      --font-sans: 'Segoe UI', 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'Cascadia Code', Consolas, monospace;
+      --shadow-slide: 0 24px 60px rgba(15, 23, 42, 0.14);
+      --shadow-card: 0 4px 16px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-outer);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #viewport {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #stage {
+      width: 1280px;
+      height: 720px;
+      background: var(--bg-slide);
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow-slide);
+      transform-origin: center center;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 54px 72px 44px;
+      display: none;
+      flex-direction: column;
+      background: var(--bg-slide);
+    }
+
+    .slide.active {
+      display: flex;
+      animation: fadeIn 0.22s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    /* Typography */
+    .kicker {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--emerald);
+      margin-bottom: 10px;
+    }
+
+    .slide-title {
+      font-size: 35px;
+      font-weight: 800;
+      line-height: 1.15;
+      color: var(--navy);
+      letter-spacing: -0.02em;
+    }
+
+    .slide-subtitle {
+      font-size: 18px;
+      line-height: 1.45;
+      color: var(--text-muted);
+      margin-top: 8px;
+      max-width: 960px;
+    }
+
+    .accent-rule {
+      width: 56px;
+      height: 4px;
+      background: var(--emerald);
+      border-radius: 2px;
+      margin-top: 14px;
+    }
+
+    .slide-head {
+      flex-shrink: 0;
+      margin-bottom: 28px;
+    }
+
+    .slide-head-compact {
+      flex-shrink: 0;
+      margin-bottom: 18px;
+    }
+
+    /* Layout Helpers */
+    .cols-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 32px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .cols-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 28px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .col-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--navy);
+      border-radius: 12px;
+      padding: 28px 26px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .col-card.emerald-top { border-top-color: var(--emerald); }
+
+    .card-h {
+      font-size: 22px;
+      font-weight: 750;
+      color: var(--navy);
+      line-height: 1.2;
+    }
+
+    .card-lead {
+      font-size: 16px;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    .clean-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .clean-list li {
+      font-size: 16.8px;
+      line-height: 1.48;
+      color: var(--text);
+      padding-left: 20px;
+      position: relative;
+    }
+
+    .clean-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 9px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.9em;
+      background: var(--surface-soft);
+      color: var(--navy);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+
+    /* Editorial Numbered Columns */
+    .num-col {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px 26px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .big-num {
+      font-size: 38px;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--emerald);
+      font-family: var(--font-mono);
+      letter-spacing: -0.03em;
+    }
+
+    .role-tag {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--emerald-dark);
+      background: var(--emerald-bg);
+      border: 1px solid var(--emerald-border);
+      align-self: flex-start;
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    .role-tag.navy {
+      color: var(--navy);
+      background: var(--surface-soft);
+      border-color: var(--border-strong);
+    }
+
+    /* Contrast Split */
+    .navy-panel {
+      background: var(--navy);
+      color: #FFFFFF;
+      border-radius: 14px;
+      padding: 32px 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      justify-content: center;
+    }
+
+    .navy-panel .card-h { color: #FFFFFF; font-size: 25px; }
+    .navy-panel .card-lead { color: #CBD5E1; font-size: 16.5px; }
+    .navy-panel .clean-list li { color: #F1F5F9; font-size: 16.8px; }
+    .navy-panel .clean-list li::before { background: #34D399; }
+    .navy-panel code {
+      background: rgba(255, 255, 255, 0.12);
+      color: #FFFFFF;
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    /* Diagrams */
+    .diagram-area {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .diagram-area svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Clean Editorial Tables */
+    table.ed-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+    }
+
+    table.ed-table th {
+      text-align: left;
+      padding: 11px 16px;
+      background: var(--navy);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    table.ed-table td {
+      padding: 10px 16px;
+      font-size: 14.8px;
+      line-height: 1.4;
+      color: var(--text);
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    table.ed-table tr:last-child td { border-bottom: none; }
+
+    /* Cover Layout */
+    .cover-wrap {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+    }
+
+    .cover-title {
+      font-size: 48px;
+      font-weight: 850;
+      line-height: 1.1;
+      color: var(--navy);
+      letter-spacing: -0.025em;
+      max-width: 1020px;
+    }
+
+    .cover-title span { color: var(--emerald); }
+
+    /* Minimal Slide Number & Progress Line */
+    .slide-num-corner {
+      position: absolute;
+      right: 34px;
+      bottom: 16px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #94A3B8;
+      font-family: var(--font-mono);
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .progress-line {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 3px;
+      background: var(--emerald);
+      width: 7.14%;
+      transition: width 0.25s ease;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    /* Invisible Edge Navigation Arrows (only appear on hover) */
+    .edge-nav {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      z-index: 30;
+      color: var(--navy);
+      font-size: 34px;
+      font-weight: 300;
+    }
+
+    .edge-nav.left { left: 0; }
+    .edge-nav.right { right: 0; }
+    .edge-nav:hover { opacity: 0.72; }
+
+    /* Print to PDF */
+    @media print {
+      @page { size: 1280px 720px landscape; margin: 0; }
+      html, body {
+        width: auto;
+        height: auto;
+        overflow: visible;
+        background: var(--bg-slide);
+      }
+      #viewport { width: auto; height: auto; display: block; overflow: visible; }
+      #stage {
+        width: 1280px !important;
+        height: auto !important;
+        transform: none !important;
+        box-shadow: none;
+        overflow: visible;
+      }
+      .edge-nav, .progress-line, .slide-num-corner { display: none !important; }
+      .slide {
+        position: relative !important;
+        display: flex !important;
+        width: 1280px;
+        height: 720px;
+        page-break-after: always;
+        break-after: page;
+      }
+      .slide:last-child { page-break-after: auto; break-after: auto; }
+    }
+  </style>
+</head>
+<body>
+<div id="viewport">
+  <div id="stage">
+    <button class="edge-nav left" id="prev-btn" type="button" aria-label="Anterior">‹</button>
+    <button class="edge-nav right" id="next-btn" type="button" aria-label="Siguiente">›</button>
+
+    <!-- ==================== SLIDE 1 ==================== -->
+    <section class="slide active" data-slide="1">
+      <div class="cover-wrap">
+        <div>
+          <div class="kicker">Anteproyecto · Grupo 2 · 3 de diciembre</div>
+          <h1 class="cover-title">
+            Sistema de Votación Electoral sobre <span>Solana</span> con Gobernanza Multifirma
+          </h1>
+          <div class="accent-rule"></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:32px;">
+          <div class="col-card" style="padding:30px 28px;">
+            <div class="card-h">El Problema</div>
+            <ul class="clean-list">
+              <li><strong>Punto único de fallo:</strong> una sola autoridad puede alterar el padrón, abrir o cerrar urnas y manipular resultados.</li>
+              <li><strong>Barrera cripto y costos:</strong> exigir billeteras y gas a cada ciudadano hace inviable una elección real.</li>
+            </ul>
+          </div>
+
+          <div class="navy-panel">
+            <div class="card-h">Nuestra Propuesta</div>
+            <ul class="clean-list">
+              <li><strong>Solana:</strong> confirmaciones sub-segundo, comisiones mínimas y PDAs anti-doble voto.</li>
+              <li><strong>Multifirmas M-de-N:</strong> ninguna regla crítica se aprueba con una sola firma.</li>
+              <li><strong>Voto sin gas (0 SOL):</strong> el ciudadano vota solo con su identificación personal.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 2 ==================== -->
+    <section class="slide" data-slide="2">
+      <div class="slide-head">
+        <div class="kicker">Actores del Sistema</div>
+        <h2 class="slide-title">¿Quién usa Wallet y quién NO?</h2>
+        <p class="slide-subtitle">La complejidad criptográfica queda en el Consejo Electoral; el ciudadano vota como en cualquier portal web.</p>
+      </div>
+
+      <div class="cols-3">
+        <div class="num-col">
+          <div class="big-num">01</div>
+          <div class="card-h">Consejo Electoral</div>
+          <span class="role-tag">Usa Wallet · Phantom / Solflare</span>
+          <ul class="clean-list">
+            <li><strong>N firmantes</strong> independientes (ej. 2-de-3 o 3-de-5).</li>
+            <li>Crean elecciones, fijan candidatos y aprueban el <code>Merkle Root</code>.</li>
+            <li>Ejecutan el cierre oficial del escrutinio.</li>
+          </ul>
+        </div>
+
+        <div class="num-col" style="border-top:4px solid var(--emerald);">
+          <div class="big-num">02</div>
+          <div class="card-h">Ciudadano Votante</div>
+          <span class="role-tag">Sin Wallet · 0 SOL</span>
+          <ul class="clean-list">
+            <li>No tiene cuenta de Solana ni criptomonedas.</li>
+            <li>Se autentica con su <strong>identificación personal</strong> (cédula / DNI).</li>
+            <li>El servicio <strong>Fee Payer</strong> paga el gas en segundo plano.</li>
+          </ul>
+        </div>
+
+        <div class="num-col">
+          <div class="big-num">03</div>
+          <div class="card-h">Observadores</div>
+          <span class="role-tag navy">Solo Lectura</span>
+          <ul class="clean-list">
+            <li>Auditan el conteo en vivo desde el Tablero de Transparencia.</li>
+            <li>Verifican cada transacción y recibo QR en <strong>Solana Explorer</strong>.</li>
+            <li>Acceso público sin necesidad de registro.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 3 ==================== -->
+    <section class="slide" data-slide="3">
+      <div class="slide-head-compact">
+        <div class="kicker">Arquitectura de la Solución</div>
+        <h2 class="slide-title">Diagrama de Bloque Funcional (4 Capas)</h2>
+      </div>
+
+      <div class="diagram-area">
+        <svg viewBox="0 0 1136 490" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Inter, system-ui, sans-serif">
+          <defs>
+            <marker id="ed-arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#475569" />
+            </marker>
+            <marker id="ed-arr-em" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#059669" />
+            </marker>
+            <marker id="ed-arr-nv" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#0F2942" />
+            </marker>
+            <marker id="ed-arr-wh" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#FFFFFF" />
+            </marker>
+            <marker id="ed-arr-mint" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#34D399" />
+            </marker>
+          </defs>
+
+          <!-- Band 1: Actores -->
+          <rect x="8" y="6" width="1120" height="82" rx="10" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.2"/>
+          <line x1="162" y1="14" x2="162" y2="80" stroke="#CBD5E1" stroke-width="1.2"/>
+          <text x="85" y="45" text-anchor="middle" font-size="11.5" font-weight="800" fill="#059669" letter-spacing="0.6">1. ACTORES</text>
+          <text x="85" y="62" text-anchor="middle" font-size="11" fill="#475569">y Usuarios</text>
+
+          <rect x="196" y="18" width="284" height="58" rx="8" fill="#FFFFFF" stroke="#0F2942" stroke-width="1.6"/>
+          <text x="338" y="43" text-anchor="middle" font-size="13.2" font-weight="700" fill="#0F172A">Consejo Electoral (N Firmantes)</text>
+          <text x="338" y="62" text-anchor="middle" font-size="11.5" fill="#475569">Wallets Phantom / Solflare</text>
+
+          <rect x="504" y="18" width="284" height="58" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="1.8"/>
+          <text x="646" y="43" text-anchor="middle" font-size="13.2" font-weight="700" fill="#0F172A">Ciudadano Votante</text>
+          <text x="646" y="62" text-anchor="middle" font-size="11.5" fill="#065F46">Identificación personal (sin wallet)</text>
+
+          <rect x="812" y="18" width="298" height="58" rx="8" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+          <text x="961" y="43" text-anchor="middle" font-size="13.2" font-weight="700" fill="#0F172A">Observadores y Ciudadanía</text>
+          <text x="961" y="62" text-anchor="middle" font-size="11.5" fill="#475569">Auditoría pública de solo lectura</text>
+
+          <!-- Band 2: Presentación -->
+          <rect x="8" y="114" width="1120" height="82" rx="10" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.2"/>
+          <line x1="162" y1="122" x2="162" y2="188" stroke="#CBD5E1" stroke-width="1.2"/>
+          <text x="85" y="152" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0F2942" letter-spacing="0.6">2. dApp WEB</text>
+          <text x="85" y="169" text-anchor="middle" font-size="11" fill="#475569">Next.js + TS</text>
+
+          <rect x="196" y="126" width="284" height="58" rx="8" fill="#FFFFFF" stroke="#0F2942" stroke-width="1.5"/>
+          <text x="338" y="151" text-anchor="middle" font-size="13.2" font-weight="700" fill="#0F172A">Panel Gobernanza Multifirma</text>
+          <text x="338" y="170" text-anchor="middle" font-size="11.5" fill="#475569">Propuestas y firmas</text>
+
+          <rect x="504" y="126" width="284" height="58" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="1.6"/>
+          <text x="646" y="151" text-anchor="middle" font-size="13.2" font-weight="700" fill="#0F172A">Portal de Votación</text>
+          <text x="646" y="170" text-anchor="middle" font-size="11.5" fill="#475569">Acceso, boleta y recibo QR</text>
+
+          <rect x="812" y="126" width="298" height="58" rx="8" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+          <text x="961" y="151" text-anchor="middle" font-size="13.2" font-weight="700" fill="#0F172A">Tablero de Transparencia</text>
+          <text x="961" y="170" text-anchor="middle" font-size="11.5" fill="#475569">Resultados en tiempo real</text>
+
+          <!-- Band 3: Off-Chain -->
+          <rect x="8" y="232" width="888" height="84" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+          <line x1="162" y1="240" x2="162" y2="308" stroke="#E2E8F0" stroke-width="1.2"/>
+          <text x="85" y="270" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0F2942" letter-spacing="0.6">3. OFF-CHAIN</text>
+          <text x="85" y="287" text-anchor="middle" font-size="11" fill="#475569">Node.js / Docker</text>
+
+          <rect x="196" y="244" width="216" height="60" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/>
+          <text x="304" y="269" text-anchor="middle" font-size="12.8" font-weight="700" fill="#0F172A">Identidad + PostgreSQL</text>
+          <text x="304" y="288" text-anchor="middle" font-size="11.2" fill="#475569">Padrón privado y voter_hash</text>
+
+          <rect x="436" y="244" width="210" height="60" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/>
+          <text x="541" y="269" text-anchor="middle" font-size="12.8" font-weight="700" fill="#0F172A">Motor Árbol de Merkle</text>
+          <text x="541" y="288" text-anchor="middle" font-size="11.2" fill="#475569">Merkle Root (32B) y Proofs</text>
+
+          <rect x="670" y="244" width="210" height="60" rx="8" fill="#ECFDF5" stroke="#059669" stroke-width="1.6"/>
+          <text x="775" y="269" text-anchor="middle" font-size="12.8" font-weight="750" fill="#065F46">Fee Payer (Relayer)</text>
+          <text x="775" y="288" text-anchor="middle" font-size="11.2" fill="#047857">Gas en SOL (0 SOL votante)</text>
+
+          <!-- Band 4: On-Chain -->
+          <rect x="8" y="352" width="1120" height="130" rx="10" fill="#0F2942" stroke="#0F2942" stroke-width="1.5"/>
+          <line x1="162" y1="364" x2="162" y2="470" stroke="#1E3A5F" stroke-width="1.4"/>
+          <text x="85" y="412" text-anchor="middle" font-size="11.5" font-weight="800" fill="#34D399" letter-spacing="0.6">4. ON-CHAIN</text>
+          <text x="85" y="430" text-anchor="middle" font-size="11" fill="#CBD5E1">Solana Devnet</text>
+
+          <rect x="196" y="368" width="152" height="98" rx="8" fill="#1E3A5F" stroke="#475569" stroke-width="1.2"/>
+          <text x="272" y="411" text-anchor="middle" font-size="13.2" font-weight="700" fill="#FFFFFF">Nodo RPC</text>
+          <text x="272" y="431" text-anchor="middle" font-size="11.2" fill="#CBD5E1">Helius / Oficial</text>
+
+          <rect x="370" y="368" width="312" height="98" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="2"/>
+          <text x="526" y="396" text-anchor="middle" font-size="13.2" font-weight="800" fill="#0F2942">Programa Electoral (Rust / Anchor)</text>
+          <text x="526" y="421" text-anchor="middle" font-size="11.8" fill="#475569">• Multifirma M-de-N y Ciclo Electoral</text>
+          <text x="526" y="443" text-anchor="middle" font-size="11.8" fill="#065F46">• Votación: Merkle, Clock y PDA única</text>
+
+          <rect x="704" y="368" width="250" height="98" rx="8" fill="#1E3A5F" stroke="#34D399" stroke-width="1.4"/>
+          <text x="829" y="395" text-anchor="middle" font-size="12.5" font-weight="750" fill="#34D399">5 Cuentas de Estado (PDAs)</text>
+          <text x="829" y="420" text-anchor="middle" font-size="11.5" fill="#FFFFFF">MultisigConfig · Proposal</text>
+          <text x="829" y="442" text-anchor="middle" font-size="11.5" fill="#E2E8F0">Election · Candidate · VoteReceipt</text>
+
+          <rect x="976" y="368" width="134" height="98" rx="8" fill="#1E3A5F" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="4 3"/>
+          <text x="1043" y="411" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">Solana</text>
+          <text x="1043" y="431" text-anchor="middle" font-size="13" font-weight="700" fill="#34D399">Explorer</text>
+
+          <!-- Clean Arrows (Zero overlap with text or boxes) -->
+          <line x1="338" y1="76" x2="338" y2="123" stroke="#0F2942" stroke-width="1.8" marker-end="url(#ed-arr-nv)"/>
+          <line x1="646" y1="76" x2="646" y2="123" stroke="#059669" stroke-width="1.8" marker-end="url(#ed-arr-em)"/>
+          <line x1="961" y1="76" x2="961" y2="123" stroke="#475569" stroke-width="1.8" marker-end="url(#ed-arr)"/>
+
+          <!-- Panel Multifirma -> Nodo RPC (corredor x=178) -->
+          <path d="M 196 155 L 178 155 L 178 417 L 193 417" fill="none" stroke="#0F2942" stroke-width="1.8" marker-end="url(#ed-arr-nv)"/>
+
+          <!-- Portal -> Identidad -->
+          <path d="M 530 184 L 530 212 L 304 212 L 304 241" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#ed-arr)"/>
+
+          <!-- Identidad -> Merkle -->
+          <line x1="412" y1="274" x2="433" y2="274" stroke="#475569" stroke-width="1.6" marker-end="url(#ed-arr)"/>
+
+          <!-- Merkle -> Portal (vertical pura) -->
+          <line x1="585" y1="244" x2="585" y2="187" stroke="#059669" stroke-width="1.6" marker-end="url(#ed-arr-em)"/>
+
+          <!-- Portal -> Fee Payer (vertical pura) -->
+          <line x1="730" y1="184" x2="730" y2="241" stroke="#059669" stroke-width="1.8" marker-end="url(#ed-arr-em)"/>
+
+          <!-- Fee Payer -> Nodo RPC (pasillo y=334) -->
+          <path d="M 775 304 L 775 334 L 272 334 L 272 365" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#ed-arr-em)"/>
+
+          <!-- Tablero -> Solana Explorer (vertical pura a la derecha de Banda 3) -->
+          <line x1="1043" y1="184" x2="1043" y2="365" stroke="#475569" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#ed-arr)"/>
+
+          <!-- On-chain internal -->
+          <line x1="348" y1="417" x2="367" y2="417" stroke="#FFFFFF" stroke-width="1.8" marker-end="url(#ed-arr-wh)"/>
+          <line x1="682" y1="417" x2="701" y2="417" stroke="#34D399" stroke-width="1.8" marker-end="url(#ed-arr-mint)"/>
+          <line x1="954" y1="417" x2="973" y2="417" stroke="#CBD5E1" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#ed-arr-wh)"/>
+        </svg>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 4 ==================== -->
+    <section class="slide" data-slide="4">
+      <div class="slide-head">
+        <div class="kicker">Tecnologías On-Chain</div>
+        <h2 class="slide-title">Solana, Rust y Anchor Framework</h2>
+        <p class="slide-subtitle">Base de ejecución inmutable, determinística y económicamente viable frente a redes EVM.</p>
+      </div>
+
+      <div class="cols-3">
+        <div class="col-card emerald-top">
+          <div class="card-h">Solana (L1)</div>
+          <p class="card-lead">Proof of History (PoH) + Tower BFT.</p>
+          <ul class="clean-list">
+            <li><strong>Sub-segundo:</strong> soporta miles de votos concurrentes sin cuellos de botella.</li>
+            <li><strong>~0.000005 SOL:</strong> comisiones mínimas que hacen viable el patrocinio total.</li>
+            <li><strong>PDAs y <code>Fee Payer</code>:</strong> 1 persona = 1 voto a nivel de protocolo y sin gas para el ciudadano.</li>
+          </ul>
+        </div>
+
+        <div class="col-card">
+          <div class="card-h">Rust</div>
+          <p class="card-lead">Lenguaje compilado a bytecode SBF.</p>
+          <ul class="clean-list">
+            <li><strong>Seguridad de memoria:</strong> sin recolector de basura; errores detectados al compilar.</li>
+            <li><strong>Tipado estricto:</strong> previene desbordamientos aritméticos en el conteo de votos.</li>
+            <li><strong>Estándar nativo:</strong> máximo rendimiento y menor consumo de cómputo en Solana.</li>
+          </ul>
+        </div>
+
+        <div class="col-card">
+          <div class="card-h">Anchor Framework</div>
+          <p class="card-lead">Framework estándar de Smart Contracts.</p>
+          <ul class="clean-list">
+            <li><strong>Validación declarativa:</strong> verifica firmantes, cuentas y semillas de PDAs.</li>
+            <li><strong>Menos vulnerabilidades:</strong> evita ataques por sustitución de cuentas o firmas faltantes.</li>
+            <li><strong>Generación de IDL:</strong> interfaz tipada compartida con Frontend y Backend.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 5 ==================== -->
+    <section class="slide" data-slide="5">
+      <div class="slide-head">
+        <div class="kicker">Gobernanza y Conexión Web3</div>
+        <h2 class="slide-title">Multifirma M-de-N y Billeteras Nativas</h2>
+      </div>
+
+      <div class="cols-2">
+        <div class="navy-panel">
+          <div class="kicker" style="color:#34D399;margin-bottom:0;">Referencia: Squads Protocol v4</div>
+          <div class="card-h">Multifirma M-de-N en Anchor</div>
+          <p class="card-lead">Toda decisión crítica exige el quórum de al menos <strong>M de N</strong> integrantes del Consejo Electoral.</p>
+          <ul class="clean-list">
+            <li>Crea elecciones, fija candidatos y publica el <code>Merkle Root</code>.</li>
+            <li>Abre, pausa por emergencia y finaliza oficialmente el escrutinio.</li>
+            <li>Controla la <code>Upgrade Authority</code> del contrato y la tesorería del <code>Fee Payer</code>.</li>
+          </ul>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:24px;">
+          <div class="col-card emerald-top" style="flex:1;">
+            <div class="card-h">Phantom y Solflare (Solo Consejo)</div>
+            <ul class="clean-list">
+              <li>Billeteras nativas de Solana con soporte directo para <strong>Devnet</strong> y múltiples firmantes.</li>
+              <li><strong>¿Por qué no MetaMask?</strong> MetaMask es para redes EVM (Ethereum), no para el ecosistema Solana.</li>
+            </ul>
+          </div>
+
+          <div class="col-card" style="flex:1;">
+            <div class="card-h">SDK Web3 en TypeScript</div>
+            <ul class="clean-list">
+              <li><code>@solana/wallet-adapter</code> conecta Phantom/Solflare en el Panel del Consejo.</li>
+              <li><code>@coral-xyz/anchor</code> y <code>@solana/web3.js</code> ejecutan instrucciones IDL y co-firman en el Relayer.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 6 ==================== -->
+    <section class="slide" data-slide="6">
+      <div class="slide-head-compact">
+        <div class="kicker">Caso de Uso 1 — Gobernanza Electoral</div>
+        <h2 class="slide-title">Flujo: Creación, Aprobación Multifirma (M-de-N) y Apertura</h2>
+      </div>
+
+      <div class="diagram-area">
+        <svg viewBox="0 0 1136 485" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Inter, system-ui, sans-serif">
+          <defs>
+            <marker id="c1-arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#475569" />
+            </marker>
+            <marker id="c1-em" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#059669" />
+            </marker>
+            <marker id="c1-err" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#DC2626" />
+            </marker>
+          </defs>
+
+          <!-- Fila 1 -->
+          <rect x="16" y="34" width="130" height="54" rx="27" fill="#0F2942"/>
+          <text x="81" y="66" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">INICIO</text>
+
+          <rect x="180" y="24" width="210" height="74" rx="10" fill="#FFFFFF" stroke="#0F2942" stroke-width="1.6"/>
+          <text x="285" y="54" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">1. Conecta Wallet</text>
+          <text x="285" y="75" text-anchor="middle" font-size="12" fill="#475569">Carga fechas, lista y Root</text>
+
+          <rect x="424" y="24" width="195" height="74" rx="10" fill="#FFFFFF" stroke="#0F2942" stroke-width="1.6"/>
+          <text x="521" y="54" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">2. create_proposal</text>
+          <text x="521" y="75" text-anchor="middle" font-size="12" fill="#475569">Envía Tx a Solana Devnet</text>
+
+          <polygon points="755,14 865,61 755,108 645,61" fill="#FFFFFF" stroke="#0F2942" stroke-width="1.8"/>
+          <text x="755" y="56" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">¿Wallet en</text>
+          <text x="755" y="74" text-anchor="middle" font-size="13" font-weight="700" fill="#059669">MultisigConfig?</text>
+
+          <rect x="920" y="29" width="200" height="64" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.6"/>
+          <text x="1020" y="56" text-anchor="middle" font-size="13" font-weight="750" fill="#DC2626">Rechazada</text>
+          <text x="1020" y="76" text-anchor="middle" font-size="12" fill="#7F1D1D">UnauthorizedSigner</text>
+
+          <!-- Fila 2 -->
+          <rect x="645" y="152" width="220" height="72" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.8"/>
+          <text x="755" y="182" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">3. Crea PDA Proposal</text>
+          <text x="755" y="203" text-anchor="middle" font-size="12" fill="#065F46">Pending · Firmas: 1 / M</text>
+
+          <rect x="370" y="152" width="225" height="72" rx="10" fill="#FFFFFF" stroke="#0F2942" stroke-width="1.6"/>
+          <text x="482" y="182" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">4. Otro miembro firma</text>
+          <text x="482" y="203" text-anchor="middle" font-size="12" fill="#475569">Ejecuta approve_proposal</text>
+
+          <polygon points="185,140 310,188 185,236 60,188" fill="#FFFFFF" stroke="#0F2942" stroke-width="1.8"/>
+          <text x="185" y="183" text-anchor="middle" font-size="12.8" font-weight="700" fill="#0F172A">¿Válido, único</text>
+          <text x="185" y="201" text-anchor="middle" font-size="12.8" font-weight="700" fill="#059669">y vigente?</text>
+
+          <rect x="16" y="274" width="180" height="58" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
+          <text x="106" y="300" text-anchor="middle" font-size="12.5" font-weight="750" fill="#DC2626">Expired / Duplicado</text>
+          <text x="106" y="318" text-anchor="middle" font-size="11.5" fill="#7F1D1D">Revierte aprobación</text>
+
+          <!-- Fila 3 -->
+          <rect x="248" y="284" width="205" height="70" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.6"/>
+          <text x="350" y="314" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">5. Suma aprobación</text>
+          <text x="350" y="335" text-anchor="middle" font-size="12" fill="#475569">Actualiza contador</text>
+
+          <polygon points="605,268 725,319 605,370 485,319" fill="#FFFFFF" stroke="#059669" stroke-width="1.8"/>
+          <text x="605" y="314" text-anchor="middle" font-size="13.2" font-weight="750" fill="#0F172A">¿Aprobaciones</text>
+          <text x="605" y="333" text-anchor="middle" font-size="13.2" font-weight="750" fill="#059669">&gt;= Umbral M?</text>
+
+          <!-- Fila 4: Exito -->
+          <rect x="780" y="282" width="340" height="74" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.8"/>
+          <text x="950" y="312" text-anchor="middle" font-size="13.8" font-weight="750" fill="#065F46">6. Ejecuta create_and_open_election</text>
+          <text x="950" y="334" text-anchor="middle" font-size="12.2" fill="#047857">Crea PDAs Election (Root) y Candidate[]</text>
+
+          <rect x="780" y="394" width="340" height="64" rx="32" fill="#0F2942"/>
+          <text x="950" y="423" text-anchor="middle" font-size="14" font-weight="750" fill="#34D399">FIN: ELECCIÓN ACTIVA</text>
+          <text x="950" y="443" text-anchor="middle" font-size="12" fill="#E2E8F0">Visible en Portal y Solana Explorer</text>
+
+          <!-- Connectors -->
+          <line x1="146" y1="61" x2="177" y2="61" stroke="#475569" stroke-width="1.8" marker-end="url(#c1-arr)"/>
+          <line x1="390" y1="61" x2="421" y2="61" stroke="#475569" stroke-width="1.8" marker-end="url(#c1-arr)"/>
+          <line x1="619" y1="61" x2="642" y2="61" stroke="#475569" stroke-width="1.8" marker-end="url(#c1-arr)"/>
+
+          <line x1="865" y1="61" x2="917" y2="61" stroke="#DC2626" stroke-width="1.8" marker-end="url(#c1-err)"/>
+          <text x="891" y="51" text-anchor="middle" font-size="12" font-weight="800" fill="#DC2626">No</text>
+
+          <line x1="755" y1="108" x2="755" y2="149" stroke="#059669" stroke-width="2" marker-end="url(#c1-em)"/>
+          <text x="772" y="133" font-size="12" font-weight="800" fill="#059669">Sí</text>
+
+          <line x1="645" y1="188" x2="598" y2="188" stroke="#475569" stroke-width="1.8" marker-end="url(#c1-arr)"/>
+          <line x1="370" y1="188" x2="313" y2="188" stroke="#475569" stroke-width="1.8" marker-end="url(#c1-arr)"/>
+
+          <path d="M 60 188 L 60 271" fill="none" stroke="#DC2626" stroke-width="1.8" marker-end="url(#c1-err)"/>
+          <text x="46" y="236" text-anchor="end" font-size="12" font-weight="800" fill="#DC2626">No</text>
+
+          <path d="M 185 236 L 185 256 L 350 256 L 350 281" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#c1-em)"/>
+          <text x="275" y="248" text-anchor="middle" font-size="12" font-weight="800" fill="#059669">Sí</text>
+
+          <line x1="453" y1="319" x2="482" y2="319" stroke="#475569" stroke-width="1.8" marker-end="url(#c1-arr)"/>
+
+          <!-- Loop falta firmas -->
+          <path d="M 605 268 L 605 248 L 482 248 L 482 227" fill="none" stroke="#475569" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#c1-arr)"/>
+          <text x="548" y="240" text-anchor="middle" font-size="11.5" font-weight="700" fill="#475569">No (faltan firmas)</text>
+
+          <line x1="725" y1="319" x2="777" y2="319" stroke="#059669" stroke-width="2.2" marker-end="url(#c1-em)"/>
+          <text x="750" y="308" text-anchor="middle" font-size="12" font-weight="800" fill="#059669">Sí</text>
+
+          <line x1="950" y1="356" x2="950" y2="391" stroke="#059669" stroke-width="2.2" marker-end="url(#c1-em)"/>
+        </svg>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 7 ==================== -->
+    <section class="slide" data-slide="7">
+      <div class="slide-head">
+        <div class="kicker">Tecnologías Web y Off-Chain</div>
+        <h2 class="slide-title">Frontend, Backend y Base de Datos</h2>
+        <p class="slide-subtitle">Interfaz web tradicional para el ciudadano con datos personales resguardados fuera de la blockchain.</p>
+      </div>
+
+      <div class="cols-3">
+        <div class="col-card emerald-top">
+          <div class="card-h">Next.js + TypeScript</div>
+          <p class="card-lead">dApp Web con Tailwind CSS.</p>
+          <ul class="clean-list">
+            <li><strong>Panel del Consejo:</strong> gestión y firma de propuestas multifirma.</li>
+            <li><strong>Portal del Votante:</strong> ingreso con cédula, boleta oficial y recibo QR.</li>
+            <li><strong>Tablero Público:</strong> escrutinio en vivo y enlaces a Solana Explorer.</li>
+          </ul>
+        </div>
+
+        <div class="col-card">
+          <div class="card-h">Node.js + TypeScript</div>
+          <p class="card-lead">API REST Electoral (Express / Fastify).</p>
+          <ul class="clean-list">
+            <li>Autentica votantes y deriva <code>voter_hash</code> determinístico.</li>
+            <li>Genera pruebas individuales de inclusión (<code>Merkle Proofs</code>).</li>
+            <li>Opera el <strong>Fee Payer</strong> compartiendo tipos e IDL con el frontend.</li>
+          </ul>
+        </div>
+
+        <div class="col-card">
+          <div class="card-h">PostgreSQL</div>
+          <p class="card-lead">Padrón y auditoría off-chain.</p>
+          <ul class="clean-list">
+            <li>Mantiene cédulas y datos personales <strong>fuera de Solana</strong>.</li>
+            <li>Garantiza privacidad frente al libro mayor público.</li>
+            <li>Conexión cifrada por SSL/TLS desde el servicio electoral.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 8 ==================== -->
+    <section class="slide" data-slide="8">
+      <div class="slide-head-compact">
+        <div class="kicker">Criptografía Auxiliar y Resumen Técnico</div>
+        <h2 class="slide-title">Árboles de Merkle, Fee Payer y Stack Completo</h2>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-bottom:20px;">
+        <div class="col-card emerald-top" style="padding:18px 20px;gap:8px;">
+          <div class="card-h" style="font-size:18.5px;">Árbol de Merkle (SHA-256)</div>
+          <p class="card-lead" style="font-size:14.8px;">Resume todo el padrón en <strong>32 bytes</strong>, ahorra <em>rent</em> y verifica elegibilidad on-chain.</p>
+        </div>
+        <div class="col-card" style="padding:18px 20px;gap:8px;">
+          <div class="card-h" style="font-size:18.5px;">Fee Payer (Relayer)</div>
+          <p class="card-lead" style="font-size:14.8px;">Tesorería electoral paga el gas de Solana para que el ciudadano vote con <strong>0 SOL</strong>.</p>
+        </div>
+        <div class="col-card" style="padding:18px 20px;gap:8px;">
+          <div class="card-h" style="font-size:18.5px;">Pruebas y DevOps</div>
+          <p class="card-lead" style="font-size:14.8px;"><code>solana-test-validator</code> (Localnet), Docker Compose, GitHub Actions y Solana Explorer.</p>
+        </div>
+      </div>
+
+      <table class="ed-table">
+        <thead>
+          <tr>
+            <th style="width:20%;">Capa</th>
+            <th style="width:42%;">Tecnologías Principales</th>
+            <th style="width:38%;">Función Clave</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Blockchain / SC</strong></td>
+            <td>Solana, Rust, Anchor Framework</td>
+            <td>Registro inmutable, PDAs y bajo costo</td>
+          </tr>
+          <tr>
+            <td><strong>Multifirmas</strong></td>
+            <td>Módulo M-de-N (ref. Squads v4)</td>
+            <td>Gobernanza colegiada sin punto único</td>
+          </tr>
+          <tr>
+            <td><strong>Wallets / Web3</strong></td>
+            <td>Phantom, Solflare, Wallet Adapter</td>
+            <td>Firma exclusiva del Consejo y lectura RPC</td>
+          </tr>
+          <tr>
+            <td><strong>Frontend</strong></td>
+            <td>Next.js, React, TypeScript, Tailwind</td>
+            <td>Panel Consejo, Portal Voto y Transparencia</td>
+          </tr>
+          <tr>
+            <td><strong>Off-Chain</strong></td>
+            <td>Node.js, PostgreSQL, Merkle, Fee Payer</td>
+            <td>Identidad privada, pruebas y voto sin gas</td>
+          </tr>
+          <tr>
+            <td><strong>DevOps / QA</strong></td>
+            <td>Localnet, Solana Devnet, Docker, CI/CD</td>
+            <td>Pruebas reproducibles y despliegue gratis</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ==================== SLIDE 9 ==================== -->
+    <section class="slide" data-slide="9">
+      <div class="slide-head-compact">
+        <div class="kicker">Caso de Uso 2 — Parte 1 de 2 (Capa Off-Chain)</div>
+        <h2 class="slide-title">Emisión de Voto sin Gas: Identidad, Merkle y Relayer</h2>
+      </div>
+
+      <div class="diagram-area">
+        <svg viewBox="0 0 1136 390" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Inter, system-ui, sans-serif">
+          <defs>
+            <marker id="c2a-arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#475569" />
+            </marker>
+            <marker id="c2a-em" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#059669" />
+            </marker>
+            <marker id="c2a-err" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#DC2626" />
+            </marker>
+          </defs>
+
+          <!-- Row 1 -->
+          <rect x="16" y="42" width="130" height="54" rx="27" fill="#0F2942"/>
+          <text x="81" y="74" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">INICIO</text>
+
+          <rect x="180" y="32" width="215" height="74" rx="10" fill="#FFFFFF" stroke="#0F2942" stroke-width="1.6"/>
+          <text x="287" y="62" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">1. Identificación</text>
+          <text x="287" y="83" text-anchor="middle" font-size="12" fill="#475569">Cédula / carnet + OTP o mesa</text>
+
+          <rect x="430" y="32" width="225" height="74" rx="10" fill="#FFFFFF" stroke="#0F2942" stroke-width="1.6"/>
+          <text x="542" y="62" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">2. Valida Padrón</text>
+          <text x="542" y="83" text-anchor="middle" font-size="12" fill="#475569">Consulta segura en PostgreSQL</text>
+
+          <polygon points="800,18 915,69 800,120 685,69" fill="#FFFFFF" stroke="#0F2942" stroke-width="1.8"/>
+          <text x="800" y="64" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">¿Ciudadano</text>
+          <text x="800" y="82" text-anchor="middle" font-size="13" font-weight="700" fill="#059669">habilitado?</text>
+
+          <rect x="955" y="37" width="165" height="64" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.6"/>
+          <text x="1037" y="65" text-anchor="middle" font-size="13" font-weight="750" fill="#DC2626">Denegado</text>
+          <text x="1037" y="84" text-anchor="middle" font-size="11.8" fill="#7F1D1D">No habilitado</text>
+
+          <!-- Row 2 -->
+          <rect x="670" y="205" width="260" height="80" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.8"/>
+          <text x="800" y="236" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">3. Genera Credenciales</text>
+          <text x="800" y="259" text-anchor="middle" font-size="12" fill="#065F46">voter_hash + Merkle Proof</text>
+
+          <rect x="375" y="205" width="255" height="80" rx="10" fill="#FFFFFF" stroke="#0F2942" stroke-width="1.6"/>
+          <text x="502" y="236" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">4. Boleta y Selección</text>
+          <text x="502" y="259" text-anchor="middle" font-size="12" fill="#475569">Construye instrucción cast_vote</text>
+
+          <rect x="45" y="205" width="290" height="80" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.8"/>
+          <text x="190" y="236" text-anchor="middle" font-size="13.8" font-weight="750" fill="#065F46">5. Fee Payer (Relayer)</text>
+          <text x="190" y="259" text-anchor="middle" font-size="12" fill="#047857">Paga gas en SOL (0 SOL) → Solana</text>
+
+          <rect x="45" y="316" width="290" height="54" rx="27" fill="#0F2942"/>
+          <text x="190" y="348" text-anchor="middle" font-size="13.5" font-weight="750" fill="#34D399">Continúa en Solana (Slide 10) →</text>
+
+          <!-- Connectors -->
+          <line x1="146" y1="69" x2="177" y2="69" stroke="#475569" stroke-width="1.8" marker-end="url(#c2a-arr)"/>
+          <line x1="395" y1="69" x2="427" y2="69" stroke="#475569" stroke-width="1.8" marker-end="url(#c2a-arr)"/>
+          <line x1="655" y1="69" x2="682" y2="69" stroke="#475569" stroke-width="1.8" marker-end="url(#c2a-arr)"/>
+
+          <line x1="915" y1="69" x2="952" y2="69" stroke="#DC2626" stroke-width="1.8" marker-end="url(#c2a-err)"/>
+          <text x="933" y="59" text-anchor="middle" font-size="12" font-weight="800" fill="#DC2626">No</text>
+
+          <line x1="800" y1="120" x2="800" y2="202" stroke="#059669" stroke-width="2" marker-end="url(#c2a-em)"/>
+          <text x="818" y="162" font-size="12" font-weight="800" fill="#059669">Sí</text>
+
+          <line x1="670" y1="245" x2="633" y2="245" stroke="#475569" stroke-width="1.8" marker-end="url(#c2a-arr)"/>
+          <line x1="375" y1="245" x2="338" y2="245" stroke="#059669" stroke-width="2" marker-end="url(#c2a-em)"/>
+          <line x1="190" y1="285" x2="190" y2="313" stroke="#059669" stroke-width="2" marker-end="url(#c2a-em)"/>
+        </svg>
+      </div>
+
+      <div style="background:#FFFFFF;border:1px solid var(--border);border-left:4px solid var(--emerald);border-radius:10px;padding:16px 22px;display:flex;justify-content:space-between;align-items:center;gap:24px;flex-shrink:0;">
+        <div style="font-size:15.5px;color:var(--text);">
+          <strong>Privacidad y control:</strong> La cédula no viaja a la red; solo se envía <code>voter_hash = SHA256(documento + salt)</code>.
+        </div>
+        <div style="font-size:14.5px;color:var(--text-muted);white-space:nowrap;">
+          El Relayer <strong>no puede inventar votos</strong> sin Merkle Proof válido.
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 10 ==================== -->
+    <section class="slide" data-slide="10">
+      <div class="slide-head-compact">
+        <div class="kicker">Caso de Uso 2 — Parte 2 de 2 (Capa On-Chain)</div>
+        <h2 class="slide-title">3 Validaciones Atómicas en Solana, Recibo y Cierre</h2>
+      </div>
+
+      <div class="diagram-area">
+        <svg viewBox="0 0 1136 475" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Inter, system-ui, sans-serif">
+          <defs>
+            <marker id="c2b-arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#475569" />
+            </marker>
+            <marker id="c2b-em" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#059669" />
+            </marker>
+            <marker id="c2b-err" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#DC2626" />
+            </marker>
+          </defs>
+
+          <!-- Entrada -->
+          <rect x="14" y="42" width="155" height="66" rx="10" fill="#0F2942"/>
+          <text x="91" y="70" text-anchor="middle" font-size="13.2" font-weight="750" fill="#34D399">Tx cast_vote</text>
+          <text x="91" y="90" text-anchor="middle" font-size="11.5" fill="#E2E8F0">Desde Fee Payer</text>
+
+          <!-- Filtro 1 -->
+          <polygon points="315,16 430,75 315,134 200,75" fill="#FFFFFF" stroke="#0F2942" stroke-width="1.8"/>
+          <text x="315" y="61" text-anchor="middle" font-size="11" font-weight="800" fill="#059669">FILTRO 1</text>
+          <text x="315" y="78" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0F172A">¿Active y en</text>
+          <text x="315" y="95" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0F172A">horario Clock?</text>
+
+          <rect x="225" y="172" width="180" height="54" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
+          <text x="315" y="196" text-anchor="middle" font-size="12.5" font-weight="750" fill="#DC2626">Rechazado</text>
+          <text x="315" y="214" text-anchor="middle" font-size="11.5" fill="#7F1D1D">ElectionNotActive</text>
+
+          <!-- Filtro 2 -->
+          <polygon points="585,16 705,75 585,134 465,75" fill="#FFFFFF" stroke="#0F2942" stroke-width="1.8"/>
+          <text x="585" y="61" text-anchor="middle" font-size="11" font-weight="800" fill="#059669">FILTRO 2</text>
+          <text x="585" y="78" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0F172A">¿Merkle Proof ==</text>
+          <text x="585" y="95" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0F172A">Merkle Root?</text>
+
+          <rect x="495" y="172" width="180" height="54" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
+          <text x="585" y="196" text-anchor="middle" font-size="12.5" font-weight="750" fill="#DC2626">Rechazado</text>
+          <text x="585" y="214" text-anchor="middle" font-size="11.5" fill="#7F1D1D">InvalidMerkleProof</text>
+
+          <!-- Filtro 3 -->
+          <polygon points="870,16 995,75 870,134 745,75" fill="#FFFFFF" stroke="#059669" stroke-width="2"/>
+          <text x="870" y="61" text-anchor="middle" font-size="11" font-weight="800" fill="#059669">FILTRO 3</text>
+          <text x="870" y="78" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0F172A">¿Ya existe PDA</text>
+          <text x="870" y="95" text-anchor="middle" font-size="12.5" font-weight="700" fill="#059669">VoteReceipt?</text>
+
+          <rect x="775" y="172" width="190" height="54" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
+          <text x="870" y="196" text-anchor="middle" font-size="12.5" font-weight="750" fill="#DC2626">Bloquea Doble Voto</text>
+          <text x="870" y="214" text-anchor="middle" font-size="11.5" fill="#7F1D1D">AlreadyVoted</text>
+
+          <!-- Exito -->
+          <rect x="850" y="274" width="270" height="78" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.8"/>
+          <text x="985" y="305" text-anchor="middle" font-size="13.8" font-weight="800" fill="#065F46">6. Registro Atómico</text>
+          <text x="985" y="327" text-anchor="middle" font-size="12" fill="#047857">Crea VoteReceipt · votes += 1</text>
+
+          <rect x="465" y="278" width="320" height="70" rx="10" fill="#FFFFFF" stroke="#0F2942" stroke-width="1.6"/>
+          <text x="625" y="308" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">7. Confirmación y Recibo</text>
+          <text x="625" y="329" text-anchor="middle" font-size="12" fill="#475569">Retorna Tx Hash + QR para Explorer</text>
+
+          <rect x="45" y="278" width="360" height="70" rx="10" fill="#FFFFFF" stroke="#0F2942" stroke-width="1.6"/>
+          <text x="225" y="308" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">8. Cierre Multifirma (al vencer horario)</text>
+          <text x="225" y="329" text-anchor="middle" font-size="12" fill="#065F46">Consejo M-de-N ejecuta finalize_election</text>
+
+          <rect x="45" y="388" width="360" height="60" rx="30" fill="#0F2942"/>
+          <text x="225" y="423" text-anchor="middle" font-size="14" font-weight="750" fill="#34D399">FIN: ESCRUTINIO PÚBLICO SELLADO</text>
+
+          <!-- Arrows -->
+          <line x1="169" y1="75" x2="197" y2="75" stroke="#475569" stroke-width="1.8" marker-end="url(#c2b-arr)"/>
+          <line x1="430" y1="75" x2="462" y2="75" stroke="#059669" stroke-width="2" marker-end="url(#c2b-em)"/>
+          <text x="446" y="64" text-anchor="middle" font-size="12" font-weight="800" fill="#059669">Sí</text>
+
+          <line x1="705" y1="75" x2="742" y2="75" stroke="#059669" stroke-width="2" marker-end="url(#c2b-em)"/>
+          <text x="723" y="64" text-anchor="middle" font-size="12" font-weight="800" fill="#059669">Sí</text>
+
+          <!-- Rejections -->
+          <line x1="315" y1="134" x2="315" y2="169" stroke="#DC2626" stroke-width="1.8" marker-end="url(#c2b-err)"/>
+          <text x="332" y="156" font-size="12" font-weight="800" fill="#DC2626">No</text>
+
+          <line x1="585" y1="134" x2="585" y2="169" stroke="#DC2626" stroke-width="1.8" marker-end="url(#c2b-err)"/>
+          <text x="602" y="156" font-size="12" font-weight="800" fill="#DC2626">No</text>
+
+          <line x1="870" y1="134" x2="870" y2="169" stroke="#DC2626" stroke-width="1.8" marker-end="url(#c2b-err)"/>
+          <text x="887" y="156" font-size="12" font-weight="800" fill="#DC2626">Sí</text>
+
+          <!-- Pass all 3 -->
+          <path d="M 995 75 L 1065 75 L 1065 271" fill="none" stroke="#059669" stroke-width="2.2" marker-end="url(#c2b-em)"/>
+          <text x="1016" y="158" text-anchor="middle" font-size="12" font-weight="800" fill="#059669">No</text>
+          <text x="1016" y="174" text-anchor="middle" font-size="11.2" font-weight="700" fill="#059669">(voto único)</text>
+
+          <line x1="850" y1="313" x2="788" y2="313" stroke="#475569" stroke-width="1.8" marker-end="url(#c2b-arr)"/>
+          <line x1="465" y1="313" x2="408" y2="313" stroke="#475569" stroke-width="1.8" marker-end="url(#c2b-arr)"/>
+          <line x1="225" y1="348" x2="225" y2="385" stroke="#059669" stroke-width="2.2" marker-end="url(#c2b-em)"/>
+        </svg>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 11 ==================== -->
+    <section class="slide" data-slide="11">
+      <div class="slide-head-compact">
+        <div class="kicker">Infraestructura y Entornos</div>
+        <h2 class="slide-title">Estrategia y Diagrama de Despliegue</h2>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-bottom:18px;">
+        <div class="col-card" style="padding:16px 20px;gap:6px;">
+          <div class="card-h" style="font-size:17.5px;">1. Localnet (Desarrollo)</div>
+          <p class="card-lead" style="font-size:14.2px;"><code>solana-test-validator</code> + Docker Compose y pruebas <code>anchor test</code>.</p>
+        </div>
+        <div class="col-card emerald-top" style="padding:16px 20px;gap:6px;">
+          <div class="card-h" style="font-size:17.5px;">2. Solana Devnet (Entrega $0)</div>
+          <p class="card-lead" style="font-size:14.2px;">Red oficial para dApps (no Testnet, que se reinicia) con SOL de faucet.</p>
+        </div>
+        <div class="col-card" style="padding:16px 20px;gap:6px;">
+          <div class="card-h" style="font-size:17.5px;">3. Mainnet-Beta (Proyección)</div>
+          <p class="card-lead" style="font-size:14.2px;">Producción real con auditoría externa, Ledger y RPC dedicado.</p>
+        </div>
+      </div>
+
+      <div class="diagram-area">
+        <svg viewBox="0 0 1136 382" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Inter, system-ui, sans-serif">
+          <defs>
+            <marker id="dep-arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#475569" />
+            </marker>
+            <marker id="dep-em" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#059669" />
+            </marker>
+            <marker id="dep-wh" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#FFFFFF" />
+            </marker>
+            <marker id="dep-mint" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#34D399" />
+            </marker>
+          </defs>
+
+          <!-- Col 1: Local -->
+          <rect x="8" y="10" width="245" height="332" rx="10" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.3"/>
+          <text x="130" y="34" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0F2942">DESARROLLO LOCAL</text>
+
+          <rect x="24" y="54" width="213" height="88" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4"/>
+          <text x="130" y="90" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">Localnet + Docker</text>
+          <text x="130" y="112" text-anchor="middle" font-size="11.5" fill="#475569">Pruebas unitarias e integración</text>
+
+          <rect x="24" y="200" width="213" height="104" rx="8" fill="#FFFFFF" stroke="#0F2942" stroke-width="1.6"/>
+          <text x="130" y="242" text-anchor="middle" font-size="13.8" font-weight="750" fill="#0F2942">GitHub + CI/CD</text>
+          <text x="130" y="264" text-anchor="middle" font-size="11.5" fill="#475569">Código fuente e IDL tipado</text>
+
+          <line x1="130" y1="142" x2="130" y2="197" stroke="#475569" stroke-width="1.8" marker-end="url(#dep-arr)"/>
+
+          <!-- Col 2: Cloud $0 -->
+          <rect x="292" y="10" width="405" height="332" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1.6"/>
+          <text x="494" y="34" text-anchor="middle" font-size="11.5" font-weight="800" fill="#059669">NUBE GRATUITA ($0 · HTTPS / TLS)</text>
+
+          <rect x="314" y="52" width="361" height="76" rx="8" fill="#F8FAFC" stroke="#0F2942" stroke-width="1.4"/>
+          <text x="494" y="83" text-anchor="middle" font-size="13.8" font-weight="700" fill="#0F172A">Frontend: Vercel / Cloudflare Pages</text>
+          <text x="494" y="105" text-anchor="middle" font-size="11.8" fill="#475569">dApp Next.js · SSL automático</text>
+
+          <rect x="314" y="148" width="361" height="82" rx="8" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
+          <text x="494" y="180" text-anchor="middle" font-size="13.8" font-weight="750" fill="#065F46">Backend: Render / Railway (Docker)</text>
+          <text x="494" y="202" text-anchor="middle" font-size="11.8" fill="#047857">API Identidad + Merkle + Fee Payer</text>
+
+          <rect x="314" y="250" width="361" height="74" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/>
+          <text x="494" y="281" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0F172A">PostgreSQL: Supabase / Neon</text>
+          <text x="494" y="302" text-anchor="middle" font-size="11.8" fill="#475569">Padrón privado cifrado por SSL/TLS</text>
+
+          <line x1="494" y1="128" x2="494" y2="145" stroke="#475569" stroke-width="1.6" marker-end="url(#dep-arr)"/>
+          <line x1="494" y1="230" x2="494" y2="247" stroke="#475569" stroke-width="1.6" marker-end="url(#dep-arr)"/>
+
+          <!-- Col 3: Solana Devnet -->
+          <rect x="738" y="10" width="390" height="332" rx="10" fill="#0F2942"/>
+          <text x="933" y="34" text-anchor="middle" font-size="11.5" font-weight="800" fill="#34D399">RED PÚBLICA SOLANA DEVNET</text>
+
+          <rect x="760" y="52" width="346" height="66" rx="8" fill="#1E3A5F" stroke="#475569" stroke-width="1.2"/>
+          <text x="933" y="81" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">RPC Devnet (Helius / Oficial)</text>
+          <text x="933" y="101" text-anchor="middle" font-size="11.5" fill="#CBD5E1">JSON-RPC + suscripción a eventos</text>
+
+          <rect x="760" y="140" width="346" height="90" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="2"/>
+          <text x="933" y="170" text-anchor="middle" font-size="13.8" font-weight="800" fill="#0F2942">Programa Electoral (SBF)</text>
+          <text x="933" y="192" text-anchor="middle" font-size="11.8" fill="#065F46">Upgrade Authority = Multifirma M-de-N</text>
+          <text x="933" y="211" text-anchor="middle" font-size="11.5" fill="#475569">5 PDAs on-chain verificables</text>
+
+          <rect x="760" y="252" width="346" height="72" rx="8" fill="#1E3A5F" stroke="#34D399" stroke-width="1.4"/>
+          <text x="933" y="284" text-anchor="middle" font-size="13.8" font-weight="700" fill="#FFFFFF">Solana Explorer (Devnet)</text>
+          <text x="933" y="304" text-anchor="middle" font-size="11.5" fill="#34D399">Auditoría pública en vivo</text>
+
+          <!-- Cross Arrows (Ortogonales y en carriles separados) -->
+          <path d="M 237 228 L 266 228 L 266 90 L 311 90" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#dep-arr)"/>
+          <path d="M 237 254 L 278 254 L 278 189 L 311 189" fill="none" stroke="#059669" stroke-width="1.8" marker-end="url(#dep-em)"/>
+          <path d="M 237 284 L 266 284 L 266 362 L 724 362 L 724 185 L 757 185" fill="none" stroke="#059669" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#dep-em)"/>
+
+          <line x1="675" y1="84" x2="757" y2="84" stroke="#059669" stroke-width="1.8" marker-end="url(#dep-em)"/>
+          <path d="M 675 189 L 709 189 L 709 102 L 757 102" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#dep-em)"/>
+
+          <line x1="933" y1="118" x2="933" y2="137" stroke="#FFFFFF" stroke-width="1.8" marker-end="url(#dep-wh)"/>
+          <line x1="933" y1="230" x2="933" y2="249" stroke="#34D399" stroke-width="1.8" marker-end="url(#dep-mint)"/>
+        </svg>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 12 ==================== -->
+    <section class="slide" data-slide="12">
+      <div class="slide-head">
+        <div class="kicker">Despliegue de los 6 Componentes · Costo $0</div>
+        <h2 class="slide-title">Procedimiento Paso a Paso</h2>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:22px;flex:1;min-height:0;">
+        <div class="num-col" style="padding:22px 22px;gap:10px;">
+          <div class="big-num" style="font-size:28px;">01</div>
+          <div class="card-h" style="font-size:19px;">Smart Contract (Devnet)</div>
+          <p class="card-lead" style="font-size:14.8px;color:var(--text);">
+            <code>anchor build</code> → faucet (~2–4 SOL) → <code>anchor deploy</code> → transferir <code>Upgrade Authority</code> a la Multifirma.
+          </p>
+        </div>
+
+        <div class="num-col" style="padding:22px 22px;gap:10px;border-top:4px solid var(--emerald);">
+          <div class="big-num" style="font-size:28px;">02</div>
+          <div class="card-h" style="font-size:19px;">Consejo y Fee Payer</div>
+          <p class="card-lead" style="font-size:14.8px;color:var(--text);">
+            Phantom/Solflare en Devnet → <code>initialize_multisig</code> (N llaves, umbral M) → fondear cuenta Relayer.
+          </p>
+        </div>
+
+        <div class="num-col" style="padding:22px 22px;gap:10px;">
+          <div class="big-num" style="font-size:28px;">03</div>
+          <div class="card-h" style="font-size:19px;">PostgreSQL (Off-Chain)</div>
+          <p class="card-lead" style="font-size:14.8px;color:var(--text);">
+            Instancia administrada en <strong>Supabase / Neon</strong> con SSL/TLS, migraciones y padrón ficticio de prueba.
+          </p>
+        </div>
+
+        <div class="num-col" style="padding:22px 22px;gap:10px;border-top:4px solid var(--emerald);">
+          <div class="big-num" style="font-size:28px;">04</div>
+          <div class="card-h" style="font-size:19px;">Backend Docker</div>
+          <p class="card-lead" style="font-size:14.8px;color:var(--text);">
+            Contenedor en <strong>Render / Railway</strong> con secretos fuera de Git (<code>DATABASE_URL</code>, <code>PROGRAM_ID</code>, <code>FEE_PAYER_SECRET_KEY</code>).
+          </p>
+        </div>
+
+        <div class="num-col" style="padding:22px 22px;gap:10px;">
+          <div class="big-num" style="font-size:28px;">05</div>
+          <div class="card-h" style="font-size:19px;">Frontend dApp (Next.js)</div>
+          <p class="card-lead" style="font-size:14.8px;color:var(--text);">
+            Despliegue continuo desde GitHub en <strong>Vercel / Cloudflare Pages</strong> con HTTPS automático.
+          </p>
+        </div>
+
+        <div class="num-col" style="padding:22px 22px;gap:10px;border-top:4px solid var(--emerald);">
+          <div class="big-num" style="font-size:28px;">06</div>
+          <div class="card-h" style="font-size:19px;">Auditoría Pública</div>
+          <p class="card-lead" style="font-size:14.8px;color:var(--text);">
+            Trazabilidad total en vivo en <code>explorer.solana.com/?cluster=devnet</code> por <code>Program ID</code> o <code>Tx Hash</code>.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 13 ==================== -->
+    <section class="slide" data-slide="13">
+      <div class="slide-head">
+        <div class="kicker">Proyección y Garantías</div>
+        <h2 class="slide-title">Devnet vs. Mainnet-Beta y Modelo de Seguridad</h2>
+      </div>
+
+      <div class="cols-2">
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="card-h" style="font-size:21px;">Entorno Académico vs. Producción</div>
+          <table class="ed-table">
+            <thead>
+              <tr>
+                <th>Aspecto</th>
+                <th>Devnet ($0)</th>
+                <th>Mainnet-Beta</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Costo</strong></td>
+                <td>$0 (faucet + free tier)</td>
+                <td>~USD $0.0005–$0.002 / voto</td>
+              </tr>
+              <tr>
+                <td><strong>Wallets</strong></td>
+                <td>Phantom / Solflare</td>
+                <td>Ledger (HSM) + Squads v4</td>
+              </tr>
+              <tr>
+                <td><strong>RPC</strong></td>
+                <td>Oficial / Helius Free</td>
+                <td>Nodos dedicados HA</td>
+              </tr>
+              <tr>
+                <td><strong>Identidad</strong></td>
+                <td>Cédula prueba + OTP</td>
+                <td>Registro civil / biometría</td>
+              </tr>
+              <tr>
+                <td><strong>Contrato</strong></td>
+                <td>Upgrade en Multisig</td>
+                <td>Auditoría externa + inmutable</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="col-card emerald-top" style="padding:26px 26px;">
+          <div class="card-h" style="font-size:21px;">Mitigación de Amenazas</div>
+          <ul class="clean-list">
+            <li><strong>Admin deshonesto:</strong> Multifirma M-de-N impide cambios o cierres unilaterales.</li>
+            <li><strong>Doble voto:</strong> PDA <code>VoteReceipt</code> bloquea un segundo sufragio en Solana.</li>
+            <li><strong>Votantes falsos:</strong> Verificación on-chain de <code>Merkle Proof</code> vs. raíz firmada.</li>
+            <li><strong>Privacidad de cédula:</strong> Datos en PostgreSQL; on-chain solo <code>voter_hash</code>.</li>
+            <li><strong>Alteración de código:</strong> <code>Upgrade Authority</code> bajo control multifirma.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 14 ==================== -->
+    <section class="slide" data-slide="14">
+      <div class="slide-head">
+        <div class="kicker">Estado del Arte y Estándares</div>
+        <h2 class="slide-title">Trabajos Relacionados y Referencias</h2>
+      </div>
+
+      <div class="cols-2" style="flex:1;margin-bottom:22px;">
+        <div class="col-card" style="padding:24px 26px;">
+          <div class="card-h" style="font-size:21px;">Base Académica (E-Voting + Blockchain)</div>
+          <ul class="clean-list" style="gap:11px;">
+            <li><strong>Yakovenko (2018):</strong> <em>Solana Whitepaper</em> — Proof of History y ejecución paralela.</li>
+            <li><strong>Taş &amp; Tanrıöver (2020):</strong> <em>Symmetry (MDPI)</em> — Desafíos y requisitos del e-voting.</li>
+            <li><strong>McCorry et al. (2017):</strong> <em>FC / Springer</em> — Ciclo electoral y conteo verificable.</li>
+            <li><strong>Hsiao et al. (2018):</strong> <em>CSA / Springer</em> — Eliminación de autoridad central única.</li>
+            <li><strong>Merkle (1988):</strong> <em>CRYPTO '87</em> — Árboles de Merkle para validar padrón en 32B.</li>
+          </ul>
+        </div>
+
+        <div class="col-card emerald-top" style="padding:24px 26px;">
+          <div class="card-h" style="font-size:21px;">Ecosistema Solana</div>
+          <ul class="clean-list" style="gap:11px;">
+            <li><strong>Squads Protocol v4:</strong> Estándar multifirma M-de-N y control de <code>Upgrade Authority</code>.</li>
+            <li><strong>SPL Governance (Realms):</strong> Votos únicos con PDAs y ventanas con <code>Clock</code> sysvar.</li>
+            <li><strong>Anchor Framework:</strong> Diseño seguro de PDAs y generación de IDL tipado.</li>
+            <li><strong>Solana Docs:</strong> Modelo de cuentas y transacciones patrocinadas (<code>Fee Payer</code>).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div style="background:var(--navy);color:#FFFFFF;border-radius:12px;padding:20px 28px;display:flex;justify-content:space-between;align-items:center;gap:24px;flex-shrink:0;">
+        <div style="font-size:16px;line-height:1.45;color:#E2E8F0;">
+          Integridad electoral de la literatura académica combinada con <strong>PDAs, Fee Payer y Multifirma M-de-N</strong> en Solana.
+        </div>
+        <div style="font-size:20px;font-weight:800;color:#34D399;white-space:nowrap;">Muchas gracias</div>
+      </div>
+    </section>
+
+    <div class="slide-num-corner" id="slide-counter">01 / 14</div>
+    <div class="progress-line" id="progress-fill"></div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const total = slides.length;
+    let current = 0;
+
+    const stage = document.getElementById('stage');
+    const slideCounter = document.getElementById('slide-counter');
+    const progressFill = document.getElementById('progress-fill');
+
+    function rescale() {
+      const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+      stage.style.transform = 'scale(' + scale + ')';
+    }
+
+    function goTo(index) {
+      if (index < 0) index = 0;
+      if (index >= total) index = total - 1;
+      slides[current].classList.remove('active');
+      current = index;
+      slides[current].classList.add('active');
+
+      const num = current + 1;
+      slideCounter.textContent = String(num).padStart(2, '0') + ' / ' + String(total).padStart(2, '0');
+      progressFill.style.width = ((num / total) * 100).toFixed(2) + '%';
+      try {
+        window.history.replaceState(null, '', '#slide-' + num);
+      } catch (e) {}
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+      } else {
+        document.exitFullscreen && document.exitFullscreen();
+      }
+    }
+
+    document.getElementById('prev-btn').addEventListener('click', function () { goTo(current - 1); });
+    document.getElementById('next-btn').addEventListener('click', function () { goTo(current + 1); });
+
+    document.addEventListener('keydown', function (ev) {
+      const key = ev.key;
+      if (key === 'ArrowRight' || key === 'PageDown' || key === ' ') {
+        ev.preventDefault();
+        goTo(current + 1);
+      } else if (key === 'ArrowLeft' || key === 'PageUp') {
+        ev.preventDefault();
+        goTo(current - 1);
+      } else if (key === 'Home') {
+        ev.preventDefault();
+        goTo(0);
+      } else if (key === 'End') {
+        ev.preventDefault();
+        goTo(total - 1);
+      } else if (key === 'f' || key === 'F') {
+        toggleFullscreen();
+      }
+    });
+
+    let touchStartX = null;
+    stage.addEventListener('touchstart', function (ev) {
+      touchStartX = ev.changedTouches[0].clientX;
+    }, { passive: true });
+    stage.addEventListener('touchend', function (ev) {
+      if (touchStartX === null) return;
+      const dx = ev.changedTouches[0].clientX - touchStartX;
+      touchStartX = null;
+      if (Math.abs(dx) > 50) {
+        if (dx < 0) goTo(current + 1);
+        else goTo(current - 1);
+      }
+    }, { passive: true });
+
+    window.addEventListener('resize', rescale);
+    window.addEventListener('load', rescale);
+    rescale();
+
+    const hashMatch = window.location.hash.match(/^#slide-(\d+)$/);
+    const startIdx = hashMatch ? Math.max(0, Math.min(total - 1, parseInt(hashMatch[1], 10) - 1)) : 0;
+    goTo(startIdx);
+  })();
+</script>
+</body>
+</html>
