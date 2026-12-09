@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: electoral-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: "3001"
+      - key: AUTO_MIGRATE
+        value: "true"
+      - key: DATABASE_SSL
+        value: "true"
+      - key: SOLANA_RPC_URL
+        value: "https://api.devnet.solana.com"
+      - key: PROGRAM_ID
+        value: "5PQEtmQjB2uEuejUcndbHiL1Zo1CmfTSyxRHNBxtePWJ"
+      - key: CORS_ORIGIN
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: FEE_PAYER_SECRET_KEY
+        sync: false
+      - key: ELECTION_HASH_SALT
+        sync: false
+      - key: JWT_SESSION_SECRET
+        sync: false
