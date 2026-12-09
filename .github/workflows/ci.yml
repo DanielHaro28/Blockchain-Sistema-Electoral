@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  shared-and-api:
+    name: Shared Vectors & API (Typecheck, Test, Build, Docker)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify shared Merkle vectors
+        run: npm run verify:merkle-vectors
+
+      - name: Typecheck API
+        run: npm --workspace @electoral/api run typecheck
+
+      - name: Run API tests
+        run: npm --workspace @electoral/api run test
+
+      - name: Build API
+        run: npm --workspace @electoral/api run build
+
+      - name: Build API Docker image
+        run: docker build -f apps/api/Dockerfile -t electoral-api:ci .
+
+  web:
+    name: Web dApp (Next.js Build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Next.js app
+        env:
+          NEXT_PUBLIC_SOLANA_NETWORK: devnet
+          SOLANA_RPC_URL: https://api.devnet.solana.com
+          NEXT_PUBLIC_PROGRAM_ID: 5PQEtmQjB2uEuejUcndbHiL1Zo1CmfTSyxRHNBxtePWJ
+          NEXT_PUBLIC_API_URL: http://localhost:3001
+        run: npm --workspace @electoral/web run build
+
+  smart-contract:
+    name: Smart Contract (Rust Unit Tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run Rust unit tests (Merkle + State)
+        run: cargo test --manifest-path programs/electoral-system/Cargo.toml
