@@ -18,7 +18,7 @@ use state::{
     MAX_MERKLE_PROOF_DEPTH, MULTISIG_SEED, PROPOSAL_SEED, VOTE_RECEIPT_SEED,
 };
 
-declare_id!("Fg6PaFpoGXkYsidMpWTK6W2BeZ7FEfcYkg476zPFsLnS");
+declare_id!("5PQEtmQjB2uEuejUcndbHiL1Zo1CmfTSyxRHNBxtePWJ");
 
 #[program]
 pub mod electoral_system {
