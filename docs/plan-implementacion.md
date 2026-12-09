@@ -234,7 +234,7 @@ Antes de implementar módulos en paralelo, ambos integrantes congelarán en `pac
 - [x] **Ambos:** Instalar Solana CLI (`agave-install`) y Anchor CLI (`avm`), verificar `solana --version` y `anchor --version`.
 - [x] **Ambos:** Configurar monorepo (`anchor init`, `apps/api`, `apps/web`, `packages/shared`, `infra/docker-compose.yml`).
 - [ ] **Daniel:** Crear 3 wallets de prueba en Phantom/Solflare en modo **Solana Devnet** (Consejo Electoral 2-de-3), keypair de despliegue y cuenta de prueba en **Helius (Devnet RPC)**.
-- [ ] **Ronald:** Crear keypair del **Fee Payer**, obtener SOL de prueba en Devnet (`solana airdrop` / `faucet.solana.com`) y levantar PostgreSQL local con Docker Compose.
+- [x] **Ronald:** Crear keypair del **Fee Payer**, obtener SOL de prueba en Devnet (`solana airdrop` / `faucet.solana.com`) y levantar PostgreSQL local con Docker Compose.
 - [x] **Ambos:** Definir y aprobar `packages/shared/merkle-vectors.json` y el esquema inicial de endpoints REST.
 
 ### Fase 1 — Desarrollo Núcleo On-Chain y Off-Chain en Paralelo (4–6 días)
@@ -251,19 +251,19 @@ Antes de implementar módulos en paralelo, ambos integrantes congelarán en `pac
   - [x] CU2 errores: doble voto (`AlreadyVoted`), prueba alterada (`InvalidMerkleProof`), voto fuera de horario o elección finalizada (`ElectionNotActive`).
 
 #### Track Ronald — Backend Electoral + PostgreSQL
-- [ ] Crear migraciones PostgreSQL (`elections_offchain`, `voters`, `auth_audit_logs`) y script `seed` con 20–50 ciudadanos ficticios (habilitados y no habilitados).
-- [ ] Implementar motor de Árbol de Merkle en TypeScript y validar coincidencia exacta contra `packages/shared/merkle-vectors.json`.
-- [ ] Implementar autenticación por cédula + OTP simulado (`POST /api/auth/verify`).
-- [ ] Implementar endpoint `POST /api/elections/:id/merkle-root`.
-- [ ] Implementar servicio **Fee Payer (Relayer)** en `POST /api/vote/relay` construyendo `cast_vote` en el backend (sin aceptar transacciones arbitrarias del cliente) y endpoint `GET /health`.
-- [ ] Crear `Dockerfile` reproducible y validar arranque completo con `docker-compose.yml`.
+- [x] Crear migraciones PostgreSQL (`elections_offchain`, `voters`, `auth_audit_logs`) y script `seed` con 20–50 ciudadanos ficticios (habilitados y no habilitados).
+- [x] Implementar motor de Árbol de Merkle en TypeScript y validar coincidencia exacta contra `packages/shared/merkle-vectors.json`.
+- [x] Implementar autenticación por cédula + OTP simulado (`POST /api/auth/verify`).
+- [x] Implementar endpoint `POST /api/elections/:id/merkle-root`.
+- [x] Implementar servicio **Fee Payer (Relayer)** en `POST /api/vote/relay` construyendo `cast_vote` en el backend (sin aceptar transacciones arbitrarias del cliente) y endpoint `GET /health`.
+- [x] Crear `Dockerfile` reproducible y validar arranque completo con `docker-compose.yml`.
 
 ### Fase 2 — Despliegue del Contrato en Solana Devnet e Integración (2 días) · *Ambos*
 
 - [x] **Daniel:** Ejecutar `anchor build` y `anchor deploy --provider.cluster devnet` obteniendo el `Program ID` oficial.
 - [x] **Daniel:** Publicar `idl.json` y tipos generados en `packages/shared/` para consumo de `apps/api` y `apps/web`.
 - [x] **Daniel:** Inicializar `MultisigConfig` en Devnet con las 3 wallets reales (Phantom/Solflare) y umbral 2-de-3.
-- [ ] **Ronald:** Conectar `apps/api` contra Devnet (`PROGRAM_ID` + `SOLANA_RPC_URL` + `FEE_PAYER_SECRET_KEY` fondeado) y ejecutar prueba E2E por API verificando las cuentas y transacciones en `https://explorer.solana.com/?cluster=devnet`.
+- [x] **Ronald:** Conectar `apps/api` contra Devnet (`PROGRAM_ID` + `SOLANA_RPC_URL` + `FEE_PAYER_SECRET_KEY` fondeado) y ejecutar prueba E2E por API verificando las cuentas y transacciones en `https://explorer.solana.com/?cluster=devnet`.
 
 #### Registro de Despliegue en Solana Devnet
 
@@ -279,6 +279,10 @@ Antes de implementar módulos en paralelo, ambos integrantes congelarán en `pac
 | **Consejo — Miembro 1 (Daniel)** | `P1yymghm9kFQLSsVP6NdsMCkSxhxKL7WCJNNWaJdzk1` |
 | **Consejo — Miembro 2 (Daniel subcuenta)** | `5cp2qhG3UpwPBff28HpdR56BLt8WzFbCWSAt2ZAYH6kw` |
 | **Consejo — Miembro 3 (Ronald)** | `6jjn22MfZ3rJfQy6GPdue4XSN4KjxEuXkBzEVcqGGU4N` |
+| **Fee Payer / Relayer (Devnet)** | `6A8TG4n7RNChmTaD3Qrma4zteuYmZ4yTTh5BJZmGQ9Zo` (fondeado con 10 SOL Devnet) |
+| **Backend API (Render)** | `https://electoral-api-19jp.onrender.com` (`/health` verificado) |
+| **Base de Datos (Neon PostgreSQL)** | Padrón sembrado: 30 ciudadanos (25 habilitados + 5 no habilitados, elección `#1`) |
+| **Merkle Root Padrón `#1`** | `ffcb852e2ed52cb5d5531134099ae76a46cb9ba686216cdb51fcf274d9252638` |
 
 ### Fase 3 — Frontend dApp Web en Next.js (4–5 días)
 
@@ -292,17 +296,17 @@ Antes de implementar módulos en paralelo, ambos integrantes congelarán en `pac
   - [x] Estado actual de la elección, conteo en vivo por candidato, total de votos, `merkle_root` y enlaces directos a Solana Explorer.
 
 #### Track Ronald — `/vote`
-- [ ] Construir `/vote` **sin botón de wallet ni referencias a SOL**:
-  - [ ] Paso 1: Ingreso de cédula + OTP contra `POST /api/auth/verify`.
-  - [ ] Paso 2: Boleta electoral con candidatos leídos desde la PDA `Candidate` en Devnet y confirmación de voto.
-  - [ ] Paso 3: Envío a `POST /api/vote/relay` y pantalla de **Recibo Verificable** con **código QR**, `Tx Hash` y enlace directo a Solana Explorer (`?cluster=devnet`).
-  - [ ] Manejo amigable de errores on-chain (`AlreadyVoted`, `ElectionNotActive`, ciudadano no habilitado).
+- [x] Construir `/vote` **sin botón de wallet ni referencias a SOL**:
+  - [x] Paso 1: Ingreso de cédula + OTP contra `POST /api/auth/verify`.
+  - [x] Paso 2: Boleta electoral con candidatos leídos desde la PDA `Candidate` en Devnet y confirmación de voto.
+  - [x] Paso 3: Envío a `POST /api/vote/relay` y pantalla de **Recibo Verificable** con **código QR**, `Tx Hash` y enlace directo a Solana Explorer (`?cluster=devnet`).
+  - [x] Manejo amigable de errores on-chain (`AlreadyVoted`, `ElectionNotActive`, ciudadano no habilitado).
 
 ### Fase 4 — Despliegue en Nube (\$0), Seguridad y Ensayo Final (2–3 días) · *Ambos*
 
-- [ ] **Ronald:** Aprovisionar PostgreSQL en **Supabase** o **Neon** (SSL/TLS), correr migraciones y cargar padrón de prueba.
-- [ ] **Ronald:** Desplegar contenedor `apps/api` en **Render**, **Railway** o **Fly.io** inyectando variables de entorno seguras y verificar `GET /health`.
-- [ ] **Ronald:** Configurar GitHub Actions CI (tests Anchor, lint/build de `apps/api` y `apps/web`).
+- [x] **Ronald:** Aprovisionar PostgreSQL en **Supabase** o **Neon** (SSL/TLS), correr migraciones y cargar padrón de prueba.
+- [x] **Ronald:** Desplegar contenedor `apps/api` en **Render**, **Railway** o **Fly.io** inyectando variables de entorno seguras y verificar `GET /health`.
+- [x] **Ronald:** Configurar GitHub Actions CI (tests Anchor, lint/build de `apps/api` y `apps/web`).
 - [ ] **Daniel / Ronald:** Desplegar `apps/web` en **Vercel** o **Cloudflare Pages** con despliegue continuo desde `main` y variables `NEXT_PUBLIC_*`.
 - [ ] **Daniel:** Una vez congelado y probado el contrato definitivo, transferir la `Upgrade Authority` del programa en Devnet (`solana program set-upgrade-authority`) a una cuenta multifirma en **Squads v4 (Devnet)** controlada por las mismas 3 wallets del Consejo.
 - [ ] **Ambos:** Ejecutar ensayo completo del guion de demostración en vivo (Sección 8).
