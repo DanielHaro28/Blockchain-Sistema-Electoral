@@ -1,0 +1,12 @@
+{
+  "name": "blockchain-sistema-electoral",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "verify:merkle-vectors": "node packages/shared/scripts/verify-merkle-vectors.mjs"
+  }
+}

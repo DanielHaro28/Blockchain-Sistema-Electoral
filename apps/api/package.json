@@ -1,0 +1,6 @@
+{
+  "name": "@electoral/api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Backend electoral off-chain (PostgreSQL, Merkle Tree, Fee Payer Relayer)"
+}

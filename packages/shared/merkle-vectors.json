@@ -1,0 +1,113 @@
+{
+  "specVersion": "1.0.0",
+  "hashAlgorithm": "SHA-256",
+  "leafPreimageFormat": "${documentId}:${electionSalt}",
+  "pairOrdering": "lexicographic-min-max",
+  "oddNodeRule": "promote",
+  "cases": [
+    {
+      "name": "even-4-voters",
+      "description": "Balanced 4-leaf tree (depth 2)",
+      "electionSalt": "demo-election-2026-salt",
+      "merkleRoot": "446ba30b61c0f1a4f106d929cebc92ff3f3dccbeb2e9141272ae3a73bb0ddd67",
+      "voters": [
+        {
+          "documentId": "0912345678",
+          "voterHash": "e0acef3f22582339b56421ef9e1878367db200c57e377ec4c60104db5d830b5b",
+          "merkleProof": [
+            "d5a464a03f9ac88c412de9472b86944a711801312de94a9896dff404adfc0365",
+            "175fd6daffe11eb283aa3d41305b7ce03f1dbc136b754fd7e6e10af7032881fe"
+          ]
+        },
+        {
+          "documentId": "0923456789",
+          "voterHash": "d5a464a03f9ac88c412de9472b86944a711801312de94a9896dff404adfc0365",
+          "merkleProof": [
+            "e0acef3f22582339b56421ef9e1878367db200c57e377ec4c60104db5d830b5b",
+            "175fd6daffe11eb283aa3d41305b7ce03f1dbc136b754fd7e6e10af7032881fe"
+          ]
+        },
+        {
+          "documentId": "0934567890",
+          "voterHash": "ba058690cf31eb98762fc7932241645b5e643f97fb8c2f9385f2e015bac229df",
+          "merkleProof": [
+            "fcd782d7e385ee86199f4929a37392d521302ff7b4a407e9fee9396967835957",
+            "2be9a3d0b826745df03020a0859d51477334f50f092262476277a4ffae6439f6"
+          ]
+        },
+        {
+          "documentId": "0945678901",
+          "voterHash": "fcd782d7e385ee86199f4929a37392d521302ff7b4a407e9fee9396967835957",
+          "merkleProof": [
+            "ba058690cf31eb98762fc7932241645b5e643f97fb8c2f9385f2e015bac229df",
+            "2be9a3d0b826745df03020a0859d51477334f50f092262476277a4ffae6439f6"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "odd-5-voters",
+      "description": "Odd 5-leaf tree testing unpaired tail node promotion",
+      "electionSalt": "odd-election-2026-salt",
+      "merkleRoot": "fb27225d00f8e2bdc489fc76a7105f31200e11cec4b4dfda7bd87b3e7acf9cc5",
+      "voters": [
+        {
+          "documentId": "1710000001",
+          "voterHash": "b1344eae51f1d26c7bf96cb3d645cc4e4f78c4a4829c7b50658651311969b69e",
+          "merkleProof": [
+            "d619dca8498db5e864dcce3d19bd6110c13f8089140eab955f82080c876f4d3b",
+            "d5ae10a65fcea5da0c164837c00f75d23c310ca4cb0310cca0b3a692d375966c",
+            "b728fb299dda471912ae91d87322eb359e66a0aa2a04ec7934af04e706646c31"
+          ]
+        },
+        {
+          "documentId": "1710000002",
+          "voterHash": "d619dca8498db5e864dcce3d19bd6110c13f8089140eab955f82080c876f4d3b",
+          "merkleProof": [
+            "b1344eae51f1d26c7bf96cb3d645cc4e4f78c4a4829c7b50658651311969b69e",
+            "d5ae10a65fcea5da0c164837c00f75d23c310ca4cb0310cca0b3a692d375966c",
+            "b728fb299dda471912ae91d87322eb359e66a0aa2a04ec7934af04e706646c31"
+          ]
+        },
+        {
+          "documentId": "1710000003",
+          "voterHash": "0f743bc42a89430e7f9db1159d3b447e986c0a04a1683a8761973ea95f0ce3fa",
+          "merkleProof": [
+            "3a12a3ac3d6c11a3e1ec0cdef43643f6918714d467e6b5b7ebca967389cd76e0",
+            "50ba082ba0c39b00a2be0a0d9d50ff7b2410e3cb66e07f82af840c0989ea4b4b",
+            "b728fb299dda471912ae91d87322eb359e66a0aa2a04ec7934af04e706646c31"
+          ]
+        },
+        {
+          "documentId": "1710000004",
+          "voterHash": "3a12a3ac3d6c11a3e1ec0cdef43643f6918714d467e6b5b7ebca967389cd76e0",
+          "merkleProof": [
+            "0f743bc42a89430e7f9db1159d3b447e986c0a04a1683a8761973ea95f0ce3fa",
+            "50ba082ba0c39b00a2be0a0d9d50ff7b2410e3cb66e07f82af840c0989ea4b4b",
+            "b728fb299dda471912ae91d87322eb359e66a0aa2a04ec7934af04e706646c31"
+          ]
+        },
+        {
+          "documentId": "1710000005",
+          "voterHash": "b728fb299dda471912ae91d87322eb359e66a0aa2a04ec7934af04e706646c31",
+          "merkleProof": [
+            "ceedc14412e28fa6981ac682e5cb315974049dd8080393192ec95826aa9a6f68"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "single-voter",
+      "description": "Single-leaf edge case where merkleRoot equals voterHash and proof is empty",
+      "electionSalt": "single-election-2026-salt",
+      "merkleRoot": "3e7ff827f751aa6a9bed8acf269ee882121fb5be3e7fe9fd1f716a02c54608dc",
+      "voters": [
+        {
+          "documentId": "0999999999",
+          "voterHash": "3e7ff827f751aa6a9bed8acf269ee882121fb5be3e7fe9fd1f716a02c54608dc",
+          "merkleProof": []
+        }
+      ]
+    }
+  ]
+}
