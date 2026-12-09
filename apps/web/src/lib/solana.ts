@@ -6,8 +6,14 @@ import idl from "../../../../packages/shared/idl/electoral_system.json";
 export const SOLANA_NETWORK =
   process.env.NEXT_PUBLIC_SOLANA_NETWORK || "devnet";
 
-export const SOLANA_RPC_URL =
-  process.env.NEXT_PUBLIC_RPC_URL || "https://api.devnet.solana.com";
+export function getRpcEndpoint(): string {
+  if (typeof window !== "undefined") {
+    return `${window.location.origin}/api/rpc`;
+  }
+  return "http://127.0.0.1:3000/api/rpc";
+}
+
+export const SOLANA_WS_ENDPOINT = "wss://api.devnet.solana.com";
 
 export const PROGRAM_ID = new PublicKey(
   process.env.NEXT_PUBLIC_PROGRAM_ID ||
@@ -190,7 +196,7 @@ export function formatAnchorError(err: unknown): string {
     return "La cuenta PDA ya existe en Solana (verifica el ID de elección).";
   }
   if (raw.includes("429") || raw.includes("Too many requests")) {
-    return "Límite de peticiones del RPC público de Devnet (429). Espera unos segundos y presiona Actualizar, o configura NEXT_PUBLIC_RPC_URL con Helius Devnet en apps/web/.env.local.";
+    return "Límite de peticiones del RPC público de Devnet (429). Espera unos segundos y presiona Actualizar, o configura SOLANA_RPC_URL con Helius Devnet en apps/web/.env.local.";
   }
   return raw;
 }

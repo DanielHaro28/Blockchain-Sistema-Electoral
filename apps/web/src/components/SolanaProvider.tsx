@@ -11,16 +11,20 @@ import {
   SolflareWalletAdapter,
 } from "@solana/wallet-adapter-wallets";
 import "@solana/wallet-adapter-react-ui/styles.css";
-import { SOLANA_RPC_URL } from "@/lib/solana";
+import { getRpcEndpoint, SOLANA_WS_ENDPOINT } from "@/lib/solana";
 
 export function SolanaProvider({ children }: { children: React.ReactNode }) {
+  const endpoint = useMemo(() => getRpcEndpoint(), []);
   const wallets = useMemo(
     () => [new PhantomWalletAdapter(), new SolflareWalletAdapter()],
     []
   );
 
   return (
-    <ConnectionProvider endpoint={SOLANA_RPC_URL}>
+    <ConnectionProvider
+      endpoint={endpoint}
+      config={{ commitment: "confirmed", wsEndpoint: SOLANA_WS_ENDPOINT }}
+    >
       <WalletProvider wallets={wallets} autoConnect>
         <WalletModalProvider>{children}</WalletModalProvider>
       </WalletProvider>

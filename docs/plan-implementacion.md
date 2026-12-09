@@ -220,7 +220,7 @@ Antes de implementar módulos en paralelo, ambos integrantes congelarán en `pac
   - `JWT_SESSION_SECRET` (firma de sesiones temporales de votación)
 - **Frontend (`apps/web`):**
   - `NEXT_PUBLIC_SOLANA_NETWORK=devnet`
-  - `NEXT_PUBLIC_RPC_URL`
+  - `SOLANA_RPC_URL` *(solo servidor, proxied vía `/api/rpc` para no exponer API keys al navegador)*
   - `NEXT_PUBLIC_PROGRAM_ID`
   - `NEXT_PUBLIC_API_URL`
 
@@ -283,13 +283,13 @@ Antes de implementar módulos en paralelo, ambos integrantes congelarán en `pac
 ### Fase 3 — Frontend dApp Web en Next.js (4–5 días)
 
 #### Track Daniel — `/admin` y `/results`
-- [ ] Configurar `@solana/wallet-adapter` (Phantom y Solflare en modo Devnet) en Next.js.
-- [ ] Construir `/admin`:
-  - [ ] Vista del estado de `MultisigConfig` (firmantes $N$ y umbral $M$).
-  - [ ] Formulario de nueva elección (título, fechas `start_ts`/`end_ts`, candidatos y obtención de `merkle_root` vía API).
-  - [ ] Bandeja de propuestas pendientes con barra de firmas (`1/2`, `2/2`), botón **Aprobar** y ejecución de `create_and_open_election` / `finalize_election`.
-- [ ] Construir `/results` (solo lectura vía RPC Devnet, sin wallet):
-  - [ ] Estado actual de la elección, conteo en vivo por candidato, total de votos, `merkle_root` y enlaces directos a Solana Explorer.
+- [x] Configurar `@solana/wallet-adapter` (Phantom y Solflare en modo Devnet) en Next.js.
+- [x] Construir `/admin`:
+  - [x] Vista del estado de `MultisigConfig` (firmantes $N$ y umbral $M$).
+  - [x] Formulario de nueva elección (título, fechas `start_ts`/`end_ts`, candidatos y obtención de `merkle_root` vía API).
+  - [x] Bandeja de propuestas pendientes con barra de firmas (`1/2`, `2/2`), botón **Aprobar** y ejecución de `create_and_open_election` / `finalize_election`.
+- [x] Construir `/results` (solo lectura vía RPC Devnet, sin wallet):
+  - [x] Estado actual de la elección, conteo en vivo por candidato, total de votos, `merkle_root` y enlaces directos a Solana Explorer.
 
 #### Track Ronald — `/vote`
 - [ ] Construir `/vote` **sin botón de wallet ni referencias a SOL**:
