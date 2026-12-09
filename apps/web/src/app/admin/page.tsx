@@ -20,6 +20,8 @@ import {
   ElectionStatusLabel,
   explorerAddressUrl,
   explorerTxUrl,
+  fetchAllProposalsByCount,
+  fetchElectionsByIds,
   formatAnchorError,
   getCandidatePda,
   getElectionPda,
@@ -140,10 +142,21 @@ export default function AdminPage() {
         setMultisig(null);
       }
 
-      const [rawProposals, rawElections] = await Promise.all([
-        (program.account as any).proposal.all(),
-        (program.account as any).election.all(),
+      const proposalCount = msAcc ? Number(msAcc.proposalCount) : 0;
+      const rawProposals = await fetchAllProposalsByCount(
+        program,
+        proposalCount
+      );
+
+      const candidateElectionIds = rawProposals
+        .map((item) => item.account.payload?.createAndOpenElection?.electionId)
+        .filter(Boolean)
+        .map((id) => Number(id));
+      const rawElections = await fetchElectionsByIds(program, [
+        1,
+        ...candidateElectionIds,
       ]);
+      setErrorMsg(null);
 
       const parsedProposals: ProposalView[] = rawProposals
         .map((item: any) => ({

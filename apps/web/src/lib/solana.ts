@@ -189,5 +189,59 @@ export function formatAnchorError(err: unknown): string {
   if (raw.includes("already in use")) {
     return "La cuenta PDA ya existe en Solana (verifica el ID de elección).";
   }
+  if (raw.includes("429") || raw.includes("Too many requests")) {
+    return "Límite de peticiones del RPC público de Devnet (429). Espera unos segundos y presiona Actualizar, o configura NEXT_PUBLIC_RPC_URL con Helius Devnet en apps/web/.env.local.";
+  }
   return raw;
+}
+
+export interface FetchedAccount<T = any> {
+  publicKey: PublicKey;
+  account: T;
+}
+
+export async function fetchAllProposalsByCount(
+  program: any,
+  proposalCount: number
+): Promise<FetchedAccount[]> {
+  if (proposalCount <= 0) return [];
+  const pdas = Array.from({ length: proposalCount }, (_, i) => getProposalPda(i));
+  const accounts = await program.account.proposal.fetchMultiple(pdas);
+  return pdas
+    .map((publicKey, idx) =>
+      accounts[idx] ? { publicKey, account: accounts[idx] } : null
+    )
+    .filter((item): item is FetchedAccount => item !== null);
+}
+
+export async function fetchElectionsByIds(
+  program: any,
+  electionIds: number[]
+): Promise<FetchedAccount[]> {
+  const uniqueIds = Array.from(new Set(electionIds.filter((id) => id > 0)));
+  if (uniqueIds.length === 0) return [];
+  const pdas = uniqueIds.map((id) => getElectionPda(id));
+  const accounts = await program.account.election.fetchMultiple(pdas);
+  return pdas
+    .map((publicKey, idx) =>
+      accounts[idx] ? { publicKey, account: accounts[idx] } : null
+    )
+    .filter((item): item is FetchedAccount => item !== null);
+}
+
+export async function fetchCandidatesForElection(
+  program: any,
+  electionId: number,
+  candidateCount: number
+): Promise<FetchedAccount[]> {
+  if (candidateCount <= 0) return [];
+  const pdas = Array.from({ length: candidateCount }, (_, i) =>
+    getCandidatePda(electionId, i)
+  );
+  const accounts = await program.account.candidate.fetchMultiple(pdas);
+  return pdas
+    .map((publicKey, idx) =>
+      accounts[idx] ? { publicKey, account: accounts[idx] } : null
+    )
+    .filter((item): item is FetchedAccount => item !== null);
 }

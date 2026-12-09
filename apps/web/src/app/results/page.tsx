@@ -15,6 +15,9 @@ import {
   bytesToHex,
   ElectionStatusLabel,
   explorerAddressUrl,
+  fetchAllProposalsByCount,
+  fetchCandidatesForElection,
+  fetchElectionsByIds,
   formatAnchorError,
   getMultisigPda,
   getReadonlyProgram,
@@ -68,9 +71,22 @@ export default function ResultsPage() {
   const loadData = useCallback(async () => {
     try {
       const program = getReadonlyProgram(connection);
-      const [rawElections, rawCandidates] = await Promise.all([
-        (program.account as any).election.all(),
-        (program.account as any).candidate.all(),
+      const msAcc: any = await (
+        program.account as any
+      ).multisigConfig.fetchNullable(getMultisigPda());
+
+      const proposalCount = msAcc ? Number(msAcc.proposalCount) : 0;
+      const rawProposals = await fetchAllProposalsByCount(
+        program,
+        proposalCount
+      );
+      const candidateElectionIds = rawProposals
+        .map((item) => item.account.payload?.createAndOpenElection?.electionId)
+        .filter(Boolean)
+        .map((id) => Number(id));
+      const rawElections = await fetchElectionsByIds(program, [
+        1,
+        ...candidateElectionIds,
       ]);
 
       const parsedElections: ElectionRecord[] = rawElections
@@ -86,6 +102,13 @@ export default function ResultsPage() {
           totalVotes: Number(item.account.totalVotes),
         }))
         .sort((a: ElectionRecord, b: ElectionRecord) => b.id - a.id);
+
+      const candidateBatches = await Promise.all(
+        parsedElections.map((el) =>
+          fetchCandidatesForElection(program, el.id, el.candidateCount)
+        )
+      );
+      const rawCandidates = candidateBatches.flat();
 
       const parsedCandidates: CandidateRecord[] = rawCandidates.map(
         (item: any) => ({
