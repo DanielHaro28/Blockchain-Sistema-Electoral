@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: electoral-postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: electoral
+      POSTGRES_PASSWORD: electoral_dev
+      POSTGRES_DB: electoral_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U electoral -d electoral_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Fase 1 (feat/api-relayer): descomentar al crear apps/api/Dockerfile
+  # api:
+  #   build:
+  #     context: ..
+  #     dockerfile: apps/api/Dockerfile
+  #   container_name: electoral-api
+  #   restart: unless-stopped
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+  #   ports:
+  #     - "3001:3001"
+  #   env_file:
+  #     - ../apps/api/.env
+
+volumes:
+  postgres_data:

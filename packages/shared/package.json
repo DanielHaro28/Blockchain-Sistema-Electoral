@@ -1,0 +1,6 @@
+{
+  "name": "@electoral/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared Merkle test vectors, Anchor IDL, and TypeScript types for the electoral system"
+}

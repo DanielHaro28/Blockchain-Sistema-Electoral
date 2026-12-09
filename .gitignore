@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Rust / Solana / Anchor
+target/
+.anchor/
+test-ledger/
+**/*.rs.bk
+
+# Build outputs
+dist/
+.next/
+out/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Logs & OS
+*.log
+.DS_Store
+
+# Coverage
+coverage/
