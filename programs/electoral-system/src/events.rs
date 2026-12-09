@@ -1,4 +1,36 @@
 //! On-chain Anchor events.
-//!
-//! Fase 1 (`feat/sc-multisig` / `feat/sc-voting-merkle`):
-//! `ProposalCreated`, `ProposalApproved`, `ElectionOpened`, `VoteCast`, `ElectionFinalized`.
+
+use anchor_lang::prelude::*;
+
+use crate::state::{ProposalAction, ProposalStatus};
+
+#[event]
+pub struct MultisigInitialized {
+    pub members: Vec<Pubkey>,
+    pub threshold: u8,
+}
+
+#[event]
+pub struct ProposalCreated {
+    pub proposal_id: u64,
+    pub proposer: Pubkey,
+    pub action: ProposalAction,
+    pub status: ProposalStatus,
+    pub expires_at: i64,
+}
+
+#[event]
+pub struct ProposalApproved {
+    pub proposal_id: u64,
+    pub approver: Pubkey,
+    pub approvals_count: u8,
+    pub threshold: u8,
+    pub status: ProposalStatus,
+}
+
+#[event]
+pub struct MultisigMembersUpdated {
+    pub proposal_id: u64,
+    pub members: Vec<Pubkey>,
+    pub threshold: u8,
+}
