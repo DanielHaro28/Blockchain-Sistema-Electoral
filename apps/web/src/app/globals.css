@@ -1,0 +1,21 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  background-color: #090d16;
+  color: #f1f5f9;
+}
+
+.wallet-adapter-button-trigger {
+  background-color: #2563eb !important;
+  border-radius: 0.5rem !important;
+  height: 2.5rem !important;
+  font-size: 0.875rem !important;
+  font-weight: 600 !important;
+  padding: 0 1rem !important;
+}
+
+.wallet-adapter-button-trigger:hover {
+  background-color: #1d4ed8 !important;
+}
