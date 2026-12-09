@@ -2,6 +2,7 @@ import { createApp } from "./app";
 import { loadConfig } from "./config";
 import { runMigrations } from "./db/migrate";
 import { closePool } from "./db/pool";
+import { seedDatabase } from "./db/seed";
 
 async function main(): Promise<void> {
   const config = loadConfig();
@@ -11,6 +12,13 @@ async function main(): Promise<void> {
     if (applied.length > 0) {
       console.log(`Auto-applied migrations: ${applied.join(", ")}`);
     }
+  }
+
+  if (process.env.AUTO_SEED === "true") {
+    const seeded = await seedDatabase();
+    console.log(
+      `Auto-seeded election #${seeded.electionId}: ${seeded.eligibleCount} eligible voters (root=${seeded.merkleRoot})`
+    );
   }
 
   const app = createApp({ config });
