@@ -27,8 +27,8 @@ Verificación realizada en el equipo de desarrollo (`Linux`):
 | **npm** | Instalado | `11.21.3` | Ninguna |
 | **Docker** | Instalado | `Docker version 29.10.1` | Ninguna |
 | **Git** | Instalado | `git version 2.56.1` | Ninguna |
-| **Solana CLI (`solana`)** | **Pendiente** | — | Instalar suite CLI de Solana (`agave-install`) |
-| **Anchor CLI (`anchor`)** | **Pendiente** | — | Instalar `avm` y Anchor CLI |
+| **Solana CLI (`solana`)** | Instalado | `solana-cli 4.4.2` (Agave) | Ninguna |
+| **Anchor CLI (`anchor`)** | Instalado | `anchor-cli 1.2.2` (`avm`) | Ninguna |
 
 ---
 
@@ -231,24 +231,24 @@ Antes de implementar módulos en paralelo, ambos integrantes congelarán en `pac
 ### Fase 0 — Setup y Congelación de Contratos (1–2 días) · *Ambos*
 
 - [ ] **Ambos:** Configurar reglas de protección de rama en GitHub para `main` (requerir Pull Request, al menos 1 aprobación y checks de estado antes de fusionar).
-- [ ] **Ambos:** Instalar Solana CLI (`agave-install`) y Anchor CLI (`avm`), verificar `solana --version` y `anchor --version`.
-- [ ] **Ambos:** Configurar monorepo (`anchor init`, `apps/api`, `apps/web`, `packages/shared`, `infra/docker-compose.yml`).
+- [x] **Ambos:** Instalar Solana CLI (`agave-install`) y Anchor CLI (`avm`), verificar `solana --version` y `anchor --version`.
+- [x] **Ambos:** Configurar monorepo (`anchor init`, `apps/api`, `apps/web`, `packages/shared`, `infra/docker-compose.yml`).
 - [ ] **Daniel:** Crear 3 wallets de prueba en Phantom/Solflare en modo **Solana Devnet** (Consejo Electoral 2-de-3), keypair de despliegue y cuenta de prueba en **Helius (Devnet RPC)**.
 - [ ] **Ronald:** Crear keypair del **Fee Payer**, obtener SOL de prueba en Devnet (`solana airdrop` / `faucet.solana.com`) y levantar PostgreSQL local con Docker Compose.
-- [ ] **Ambos:** Definir y aprobar `packages/shared/merkle-vectors.json` y el esquema inicial de endpoints REST.
+- [x] **Ambos:** Definir y aprobar `packages/shared/merkle-vectors.json` y el esquema inicial de endpoints REST.
 
 ### Fase 1 — Desarrollo Núcleo On-Chain y Off-Chain en Paralelo (4–6 días)
 
 #### Track Daniel — Smart Contract Electoral (Localnet)
-- [ ] Implementar las 5 cuentas PDA en `state.rs` con cálculo explícito de espacio (`InitSpace`).
-- [ ] Implementar `initialize_multisig`, `create_proposal`, `approve_proposal`, `execute_create_election` y `execute_finalize_election`.
-- [ ] Implementar `cast_vote` con las 3 validaciones atómicas (`ElectionNotActive`, `InvalidMerkleProof`, `AlreadyVoted`) y verificación Merkle en `merkle.rs`.
-- [ ] Agregar pruebas unitarias en Rust (`cargo test`) validando `merkle-vectors.json`.
-- [ ] Implementar suite `anchor test` en TypeScript cubriendo:
-  - [ ] CU1 feliz: creación de propuesta (`1/2`), aprobación de segundo firmante (`2/2`) y apertura de elección.
-  - [ ] CU1 errores: firmante externo (`UnauthorizedSigner`), firma duplicada (`InvalidOrDuplicateApproval`), propuesta expirada (`ProposalExpired`).
-  - [ ] CU2 feliz: voto con `Fee Payer` distinto al votante, verificación de `VoteReceipt` y conteo en `Candidate`.
-  - [ ] CU2 errores: doble voto (`AlreadyVoted`), prueba alterada (`InvalidMerkleProof`), voto fuera de horario o elección finalizada (`ElectionNotActive`).
+- [x] Implementar las 5 cuentas PDA en `state.rs` con cálculo explícito de espacio (`InitSpace`).
+- [x] Implementar `initialize_multisig`, `create_proposal`, `approve_proposal`, `execute_create_election` y `execute_finalize_election`.
+- [x] Implementar `cast_vote` con las 3 validaciones atómicas (`ElectionNotActive`, `InvalidMerkleProof`, `AlreadyVoted`) y verificación Merkle en `merkle.rs`.
+- [x] Agregar pruebas unitarias en Rust (`cargo test`) validando `merkle-vectors.json`.
+- [x] Implementar suite `anchor test` en TypeScript cubriendo:
+  - [x] CU1 feliz: creación de propuesta (`1/2`), aprobación de segundo firmante (`2/2`) y apertura de elección.
+  - [x] CU1 errores: firmante externo (`UnauthorizedSigner`), firma duplicada (`InvalidOrDuplicateApproval`), propuesta expirada (`ProposalExpired`).
+  - [x] CU2 feliz: voto con `Fee Payer` distinto al votante, verificación de `VoteReceipt` y conteo en `Candidate`.
+  - [x] CU2 errores: doble voto (`AlreadyVoted`), prueba alterada (`InvalidMerkleProof`), voto fuera de horario o elección finalizada (`ElectionNotActive`).
 
 #### Track Ronald — Backend Electoral + PostgreSQL
 - [ ] Crear migraciones PostgreSQL (`elections_offchain`, `voters`, `auth_audit_logs`) y script `seed` con 20–50 ciudadanos ficticios (habilitados y no habilitados).
@@ -260,10 +260,21 @@ Antes de implementar módulos en paralelo, ambos integrantes congelarán en `pac
 
 ### Fase 2 — Despliegue del Contrato en Solana Devnet e Integración (2 días) · *Ambos*
 
-- [ ] **Daniel:** Ejecutar `anchor build` y `anchor deploy --provider.cluster devnet` obteniendo el `Program ID` oficial.
-- [ ] **Daniel:** Publicar `idl.json` y tipos generados en `packages/shared/` para consumo de `apps/api` y `apps/web`.
+- [x] **Daniel:** Ejecutar `anchor build` y `anchor deploy --provider.cluster devnet` obteniendo el `Program ID` oficial.
+- [x] **Daniel:** Publicar `idl.json` y tipos generados en `packages/shared/` para consumo de `apps/api` y `apps/web`.
 - [ ] **Daniel:** Inicializar `MultisigConfig` en Devnet con las 3 wallets reales (Phantom/Solflare) y umbral 2-de-3.
 - [ ] **Ronald:** Conectar `apps/api` contra Devnet (`PROGRAM_ID` + `SOLANA_RPC_URL` + `FEE_PAYER_SECRET_KEY` fondeado) y ejecutar prueba E2E por API verificando las cuentas y transacciones en `https://explorer.solana.com/?cluster=devnet`.
+
+#### Registro de Despliegue en Solana Devnet
+
+| Recurso | Valor / Dirección |
+|---|---|
+| **Program ID (`electoral_system`)** | `5PQEtmQjB2uEuejUcndbHiL1Zo1CmfTSyxRHNBxtePWJ` |
+| **ProgramData Address** | `63Hm6UHpF1oSBcCrQ9fuEL3VdbnKjbds7tp38PemrfVN` |
+| **IDL Metadata Account** | `3jEBzfaBqjrYY69m5quoBHyNikAfxpcZwM2YBj1Whjjk` |
+| **Upgrade Authority (temporal)** | `BW4nxt2KdVmVahqQ9dp7jLUX6gRaA7hPY9rTBm1TBep9` *(pendiente transferir a Squads v4 Devnet en Fase 4)* |
+| **Solana Explorer (Devnet)** | `https://explorer.solana.com/address/5PQEtmQjB2uEuejUcndbHiL1Zo1CmfTSyxRHNBxtePWJ?cluster=devnet` |
+| **`MultisigConfig` PDA** | Pendiente de inicialización con las 3 wallets reales del Consejo (`scripts/init-multisig-devnet.ts`) |
 
 ### Fase 3 — Frontend dApp Web en Next.js (4–5 días)
 

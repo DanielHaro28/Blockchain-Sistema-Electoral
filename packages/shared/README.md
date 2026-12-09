@@ -23,4 +23,10 @@ En Fase 1, tanto `cargo test` (`programs/electoral-system/src/merkle.rs`) como l
 
 ## IDL de Anchor
 
-En Fase 2 (`feat/devnet-deploy`), el IDL generado por `anchor build` y sus tipos TypeScript se copiarán en `packages/shared/idl/` para consumo de `apps/api` y `apps/web`.
+Publicados en `packages/shared/idl/` tras el despliegue en **Solana Devnet**:
+
+- `packages/shared/idl/electoral_system.json` (IDL)
+- `packages/shared/idl/electoral_system.ts` (tipos TypeScript generados)
+- **Program ID (Devnet):** `5PQEtmQjB2uEuejUcndbHiL1Zo1CmfTSyxRHNBxtePWJ`
+- **IDL Metadata Account:** `3jEBzfaBqjrYY69m5quoBHyNikAfxpcZwM2YBj1Whjjk`
+- **Explorer:** `https://explorer.solana.com/address/5PQEtmQjB2uEuejUcndbHiL1Zo1CmfTSyxRHNBxtePWJ?cluster=devnet`
