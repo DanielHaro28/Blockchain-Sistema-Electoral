@@ -281,6 +281,7 @@ Antes de implementar módulos en paralelo, ambos integrantes congelarán en `pac
 | **Consejo — Miembro 3 (Ronald)** | `6jjn22MfZ3rJfQy6GPdue4XSN4KjxEuXkBzEVcqGGU4N` |
 | **Fee Payer / Relayer (Devnet)** | `6A8TG4n7RNChmTaD3Qrma4zteuYmZ4yTTh5BJZmGQ9Zo` (fondeado con 10 SOL Devnet) |
 | **Backend API (Render)** | `https://electoral-api-19jp.onrender.com` (`/health` verificado) |
+| **Frontend Web (Vercel)** | `https://blockchain-sistema-electoral.vercel.app` (despliegue continuo desde `main`) |
 | **Base de Datos (Neon PostgreSQL)** | Padrón sembrado: 30 ciudadanos (25 habilitados + 5 no habilitados, elección `#1`) |
 | **Merkle Root Padrón `#1`** | `ffcb852e2ed52cb5d5531134099ae76a46cb9ba686216cdb51fcf274d9252638` |
 
@@ -307,7 +308,7 @@ Antes de implementar módulos en paralelo, ambos integrantes congelarán en `pac
 - [x] **Ronald:** Aprovisionar PostgreSQL en **Supabase** o **Neon** (SSL/TLS), correr migraciones y cargar padrón de prueba.
 - [x] **Ronald:** Desplegar contenedor `apps/api` en **Render**, **Railway** o **Fly.io** inyectando variables de entorno seguras y verificar `GET /health`.
 - [x] **Ronald:** Configurar GitHub Actions CI (tests Anchor, lint/build de `apps/api` y `apps/web`).
-- [ ] **Daniel / Ronald:** Desplegar `apps/web` en **Vercel** o **Cloudflare Pages** con despliegue continuo desde `main` y variables `NEXT_PUBLIC_*`.
+- [x] **Daniel / Ronald:** Desplegar `apps/web` en **Vercel** o **Cloudflare Pages** con despliegue continuo desde `main` y variables `NEXT_PUBLIC_*`.
 - [ ] **Daniel:** Una vez congelado y probado el contrato definitivo, transferir la `Upgrade Authority` del programa en Devnet (`solana program set-upgrade-authority`) a una cuenta multifirma en **Squads v4 (Devnet)** controlada por las mismas 3 wallets del Consejo.
 - [ ] **Ambos:** Ejecutar ensayo completo del guion de demostración en vivo (Sección 8).
 
