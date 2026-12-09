@@ -12,6 +12,8 @@ services:
         value: "3001"
       - key: AUTO_MIGRATE
         value: "true"
+      - key: AUTO_SEED
+        value: "true"
       - key: DATABASE_SSL
         value: "true"
       - key: SOLANA_RPC_URL
