@@ -6,11 +6,15 @@ use crate::errors::ElectoralError;
 
 pub const MULTISIG_SEED: &[u8] = b"multisig";
 pub const PROPOSAL_SEED: &[u8] = b"proposal";
+pub const ELECTION_SEED: &[u8] = b"election";
+pub const CANDIDATE_SEED: &[u8] = b"candidate";
+pub const VOTE_RECEIPT_SEED: &[u8] = b"vote";
 
 pub const MAX_MULTISIG_MEMBERS: usize = 10;
 pub const MAX_ELECTION_TITLE_LEN: usize = 100;
 pub const MAX_CANDIDATES: usize = 10;
 pub const MAX_CANDIDATE_NAME_LEN: usize = 64;
+pub const MAX_MERKLE_PROOF_DEPTH: usize = 20;
 
 #[account]
 #[derive(InitSpace)]
@@ -81,6 +85,59 @@ pub struct Proposal {
     pub expires_at: i64,
     pub payload: ProposalPayload,
     pub bump: u8,
+}
+
+#[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, Debug, PartialEq, Eq, InitSpace)]
+pub enum ElectionStatus {
+    Active,
+    Paused,
+    Finalized,
+}
+
+#[account]
+#[derive(InitSpace)]
+pub struct Election {
+    pub id: u64,
+    #[max_len(MAX_ELECTION_TITLE_LEN)]
+    pub title: String,
+    pub start_ts: i64,
+    pub end_ts: i64,
+    pub merkle_root: [u8; 32],
+    pub status: ElectionStatus,
+    pub candidate_count: u8,
+    pub total_votes: u64,
+    pub bump: u8,
+}
+
+#[account]
+#[derive(InitSpace)]
+pub struct Candidate {
+    pub election_id: u64,
+    pub candidate_id: u8,
+    #[max_len(MAX_CANDIDATE_NAME_LEN)]
+    pub name: String,
+    pub votes: u64,
+    pub bump: u8,
+}
+
+#[account]
+#[derive(InitSpace)]
+pub struct VoteReceipt {
+    pub election_id: u64,
+    pub voter_hash: [u8; 32],
+    pub voted_at: i64,
+    pub bump: u8,
+}
+
+/// Validates that the election is `Active` and `now` falls within `[start_ts, end_ts]`.
+pub fn validate_vote_window(election: &Election, now: i64) -> Result<()> {
+    require!(
+        election.status == ElectionStatus::Active
+            && now >= election.start_ts
+            && now <= election.end_ts,
+        ElectoralError::ElectionNotActive
+    );
+    Ok(())
 }
 
 /// Validates multisig member list and threshold invariants.
@@ -343,5 +400,51 @@ mod tests {
     fn account_init_space_within_solana_pda_limit() {
         assert!(8 + MultisigConfig::INIT_SPACE < 10_240);
         assert!(8 + Proposal::INIT_SPACE < 10_240);
+        assert!(8 + Election::INIT_SPACE < 10_240);
+        assert!(8 + Candidate::INIT_SPACE < 10_240);
+        assert!(8 + VoteReceipt::INIT_SPACE < 10_240);
+    }
+
+    #[test]
+    fn validate_vote_window_enforces_status_and_timestamps() {
+        let mut election = Election {
+            id: 1,
+            title: "Eleccion 2026".to_string(),
+            start_ts: 1_000,
+            end_ts: 2_000,
+            merkle_root: [1u8; 32],
+            status: ElectionStatus::Active,
+            candidate_count: 2,
+            total_votes: 0,
+            bump: 255,
+        };
+
+        // Inside [start_ts, end_ts] including exact boundaries
+        assert!(validate_vote_window(&election, 1_000).is_ok());
+        assert!(validate_vote_window(&election, 1_500).is_ok());
+        assert!(validate_vote_window(&election, 2_000).is_ok());
+
+        // Outside voting window
+        assert_eq!(
+            validate_vote_window(&election, 999).unwrap_err(),
+            error!(ElectoralError::ElectionNotActive)
+        );
+        assert_eq!(
+            validate_vote_window(&election, 2_001).unwrap_err(),
+            error!(ElectoralError::ElectionNotActive)
+        );
+
+        // Non-active statuses
+        election.status = ElectionStatus::Paused;
+        assert_eq!(
+            validate_vote_window(&election, 1_500).unwrap_err(),
+            error!(ElectoralError::ElectionNotActive)
+        );
+
+        election.status = ElectionStatus::Finalized;
+        assert_eq!(
+            validate_vote_window(&election, 1_500).unwrap_err(),
+            error!(ElectoralError::ElectionNotActive)
+        );
     }
 }
