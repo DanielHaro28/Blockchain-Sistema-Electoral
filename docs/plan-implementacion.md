@@ -262,7 +262,7 @@ Antes de implementar módulos en paralelo, ambos integrantes congelarán en `pac
 
 - [x] **Daniel:** Ejecutar `anchor build` y `anchor deploy --provider.cluster devnet` obteniendo el `Program ID` oficial.
 - [x] **Daniel:** Publicar `idl.json` y tipos generados en `packages/shared/` para consumo de `apps/api` y `apps/web`.
-- [ ] **Daniel:** Inicializar `MultisigConfig` en Devnet con las 3 wallets reales (Phantom/Solflare) y umbral 2-de-3.
+- [x] **Daniel:** Inicializar `MultisigConfig` en Devnet con las 3 wallets reales (Phantom/Solflare) y umbral 2-de-3.
 - [ ] **Ronald:** Conectar `apps/api` contra Devnet (`PROGRAM_ID` + `SOLANA_RPC_URL` + `FEE_PAYER_SECRET_KEY` fondeado) y ejecutar prueba E2E por API verificando las cuentas y transacciones en `https://explorer.solana.com/?cluster=devnet`.
 
 #### Registro de Despliegue en Solana Devnet
@@ -274,7 +274,11 @@ Antes de implementar módulos en paralelo, ambos integrantes congelarán en `pac
 | **IDL Metadata Account** | `3jEBzfaBqjrYY69m5quoBHyNikAfxpcZwM2YBj1Whjjk` |
 | **Upgrade Authority (temporal)** | `BW4nxt2KdVmVahqQ9dp7jLUX6gRaA7hPY9rTBm1TBep9` *(pendiente transferir a Squads v4 Devnet en Fase 4)* |
 | **Solana Explorer (Devnet)** | `https://explorer.solana.com/address/5PQEtmQjB2uEuejUcndbHiL1Zo1CmfTSyxRHNBxtePWJ?cluster=devnet` |
-| **`MultisigConfig` PDA** | Pendiente de inicialización con las 3 wallets reales del Consejo (`scripts/init-multisig-devnet.ts`) |
+| **`MultisigConfig` PDA** | `53mWX76hd6eJSJzT6yRpiKpbBDGSNLBjUs38wLBeqJaW` (umbral `2-de-3`) |
+| **Tx Inicialización Multisig** | [`4Bq8RMDvV...2cxZz9LQ`](https://explorer.solana.com/tx/4Bq8RMDvV9bH6FhHzmjcsGTTwDrn21btk2vw8obGdLiSQEyqbPXDuP1RsTNxLSiPvuCLqXFFMU7XNSZL2cxZz9LQ?cluster=devnet) |
+| **Consejo — Miembro 1 (Daniel)** | `P1yymghm9kFQLSsVP6NdsMCkSxhxKL7WCJNNWaJdzk1` |
+| **Consejo — Miembro 2 (Daniel subcuenta)** | `5cp2qhG3UpwPBff28HpdR56BLt8WzFbCWSAt2ZAYH6kw` |
+| **Consejo — Miembro 3 (Ronald)** | `6jjn22MfZ3rJfQy6GPdue4XSN4KjxEuXkBzEVcqGGU4N` |
 
 ### Fase 3 — Frontend dApp Web en Next.js (4–5 días)
 
