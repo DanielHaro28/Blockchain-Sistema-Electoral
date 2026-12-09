@@ -1,0 +1,10 @@
+node_modules
+target
+.git
+.anchor
+test-ledger
+apps/api/dist
+apps/web/.next
+**/.env
+**/.env.local
+*.log
