@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Entrega Final — Sistema de Votación Electoral sobre Solana con Gobernanza Multifirma</title>
+  <style>
+    :root {
+      --bg-outer: #E5E7EB;
+      --bg-slide: #FAF9F6;
+      --surface: #FFFFFF;
+      --surface-soft: #F1F5F9;
+      --navy: #0F2942;
+      --navy-soft: #1E3A5F;
+      --text: #0F172A;
+      --text-muted: #475569;
+      --text-subtle: #64748B;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+
+      --emerald: #059669;
+      --emerald-dark: #065F46;
+      --emerald-bg: #ECFDF5;
+      --emerald-border: #A7F3D0;
+
+      --error: #DC2626;
+      --error-bg: #FEF2F2;
+      --error-border: #FECACA;
+
+      --font-sans: 'Segoe UI', 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'Cascadia Code', Consolas, monospace;
+      --shadow-slide: 0 24px 60px rgba(15, 23, 42, 0.14);
+      --shadow-card: 0 4px 16px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-outer);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #viewport {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #stage {
+      width: 1280px;
+      height: 720px;
+      background: var(--bg-slide);
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow-slide);
+      transform-origin: center center;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 54px 72px 44px;
+      display: none;
+      flex-direction: column;
+      background: var(--bg-slide);
+    }
+
+    .slide.active {
+      display: flex;
+      animation: fadeIn 0.22s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    /* Typography */
+    .kicker {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--emerald);
+      margin-bottom: 10px;
+    }
+
+    .slide-title {
+      font-size: 35px;
+      font-weight: 800;
+      line-height: 1.15;
+      color: var(--navy);
+      letter-spacing: -0.02em;
+    }
+
+    .slide-subtitle {
+      font-size: 18px;
+      line-height: 1.45;
+      color: var(--text-muted);
+      margin-top: 8px;
+      max-width: 980px;
+    }
+
+    .accent-rule {
+      width: 56px;
+      height: 4px;
+      background: var(--emerald);
+      border-radius: 2px;
+      margin-top: 14px;
+    }
+
+    .slide-head {
+      flex-shrink: 0;
+      margin-bottom: 26px;
+    }
+
+    .slide-head-compact {
+      flex-shrink: 0;
+      margin-bottom: 16px;
+    }
+
+    /* Layout Helpers */
+    .cols-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 30px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .cols-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .col-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--navy);
+      border-radius: 12px;
+      padding: 26px 24px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .col-card.emerald-top { border-top-color: var(--emerald); }
+
+    .card-h {
+      font-size: 21px;
+      font-weight: 750;
+      color: var(--navy);
+      line-height: 1.2;
+    }
+
+    .card-lead {
+      font-size: 15.5px;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    .clean-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .clean-list li {
+      font-size: 15.8px;
+      line-height: 1.45;
+      color: var(--text);
+      padding-left: 19px;
+      position: relative;
+    }
+
+    .clean-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 8px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      background: var(--surface-soft);
+      color: var(--navy);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+
+    /* Editorial Numbered Columns */
+    .num-col {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px 22px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .big-num {
+      font-size: 36px;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--emerald);
+      font-family: var(--font-mono);
+      letter-spacing: -0.03em;
+    }
+
+    .role-tag {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--emerald-dark);
+      background: var(--emerald-bg);
+      border: 1px solid var(--emerald-border);
+      align-self: flex-start;
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    .role-tag.navy {
+      color: var(--navy);
+      background: var(--surface-soft);
+      border-color: var(--border-strong);
+    }
+
+    .role-tag.error {
+      color: var(--error);
+      background: var(--error-bg);
+      border-color: var(--error-border);
+    }
+
+    /* Contrast Split */
+    .navy-panel {
+      background: var(--navy);
+      color: #FFFFFF;
+      border-radius: 14px;
+      padding: 28px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      justify-content: center;
+    }
+
+    .navy-panel .card-h { color: #FFFFFF; font-size: 23px; }
+    .navy-panel .card-lead { color: #CBD5E1; font-size: 15.5px; }
+    .navy-panel .clean-list li { color: #F1F5F9; font-size: 15.8px; }
+    .navy-panel .clean-list li::before { background: #34D399; }
+    .navy-panel code {
+      background: rgba(255, 255, 255, 0.12);
+      color: #FFFFFF;
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    /* Metric Strip */
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      flex-shrink: 0;
+    }
+
+    .metric-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .metric-val {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--emerald);
+      font-family: var(--font-mono);
+      line-height: 1.1;
+    }
+
+    .metric-lbl {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Diagrams */
+    .diagram-area {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .diagram-area svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Clean Editorial Tables */
+    table.ed-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+    }
+
+    table.ed-table th {
+      text-align: left;
+      padding: 10px 15px;
+      background: var(--navy);
+      color: #FFFFFF;
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    table.ed-table td {
+      padding: 9px 15px;
+      font-size: 14px;
+      line-height: 1.38;
+      color: var(--text);
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    table.ed-table tr:last-child td { border-bottom: none; }
+
+    /* Cover Layout */
+    .cover-wrap {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+    }
+
+    .cover-title {
+      font-size: 46px;
+      font-weight: 850;
+      line-height: 1.1;
+      color: var(--navy);
+      letter-spacing: -0.025em;
+      max-width: 1040px;
+    }
+
+    .cover-title span { color: var(--emerald); }
+
+    /* Callout Bar */
+    .callout-bar {
+      background: var(--navy);
+      color: #FFFFFF;
+      border-radius: 12px;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      flex-shrink: 0;
+    }
+
+    .callout-bar code {
+      background: rgba(255, 255, 255, 0.14);
+      color: #6EE7B7;
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    /* Minimal Slide Number & Progress Line */
+    .slide-num-corner {
+      position: absolute;
+      right: 34px;
+      bottom: 16px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #94A3B8;
+      font-family: var(--font-mono);
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .progress-line {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 3px;
+      background: var(--emerald);
+      width: 8.33%;
+      transition: width 0.25s ease;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    /* Invisible Edge Navigation Arrows (only appear on hover) */
+    .edge-nav {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      z-index: 30;
+      color: var(--navy);
+      font-size: 34px;
+      font-weight: 300;
+    }
+
+    .edge-nav.left { left: 0; }
+    .edge-nav.right { right: 0; }
+    .edge-nav:hover { opacity: 0.72; }
+
+    /* Print to PDF */
+    @media print {
+      @page { size: 1280px 720px landscape; margin: 0; }
+      html, body {
+        width: auto;
+        height: auto;
+        overflow: visible;
+        background: var(--bg-slide);
+      }
+      #viewport { width: auto; height: auto; display: block; overflow: visible; }
+      #stage {
+        width: 1280px !important;
+        height: auto !important;
+        transform: none !important;
+        box-shadow: none;
+        overflow: visible;
+      }
+      .edge-nav, .progress-line, .slide-num-corner { display: none !important; }
+      .slide {
+        position: relative !important;
+        display: flex !important;
+        width: 1280px;
+        height: 720px;
+        page-break-after: always;
+        break-after: page;
+      }
+      .slide:last-child { page-break-after: auto; break-after: auto; }
+    }
+  </style>
+</head>
+<body>
+<div id="viewport">
+  <div id="stage">
+    <button class="edge-nav left" id="prev-btn" type="button" aria-label="Anterior">‹</button>
+    <button class="edge-nav right" id="next-btn" type="button" aria-label="Siguiente">›</button>
+
+    <!-- ==================== SLIDE 1: PORTADA ==================== -->
+    <section class="slide active" data-slide="1">
+      <div class="cover-wrap">
+        <div>
+          <div class="kicker">Entrega Final · Grupo 2 · Solana Devnet + Nube ($0)</div>
+          <h1 class="cover-title">
+            Sistema de Votación Electoral sobre <span>Solana</span> con Gobernanza Multifirma
+          </h1>
+          <div class="accent-rule"></div>
+          <div style="margin-top:12px;font-size:16.5px;color:var(--text-muted);font-weight:600;">
+            Expositores: <span style="color:var(--navy);">Daniel Haro</span> · <span style="color:var(--navy);">Ronald Gómez</span>
+          </div>
+        </div>
+
+        <div class="cols-2" style="flex:0 0 auto;margin-top:18px;">
+          <div class="col-card" style="padding:24px 26px;">
+            <div class="role-tag navy">Implementación Completa</div>
+            <div class="card-h">Del Anteproyecto a Producción</div>
+            <ul class="clean-list">
+              <li><strong>Smart Contract en Rust + Anchor 1.2.2</strong> compilado y desplegado en <strong>Solana Devnet</strong>.</li>
+              <li><strong>Gobernanza Multifirma 2-de-3</strong> inicializada on-chain con 3 wallets reales (Phantom / Solflare).</li>
+              <li><strong>Voto ciudadano sin billetera (0 SOL)</strong> con padrón privado en PostgreSQL, Árbol de Merkle <code>SHA-256</code> y recibo <strong>QR</strong>.</li>
+              <li><strong>18 Pull Requests</strong> integrados en monorepo con <strong>GitHub Actions CI</strong> en verde.</li>
+            </ul>
+          </div>
+
+          <div class="navy-panel" style="padding:24px 28px;">
+            <div class="role-tag" style="background:rgba(52,211,153,0.16);color:#6EE7B7;border-color:rgba(52,211,153,0.35);">En Vivo · Costo $0</div>
+            <div class="card-h">Infraestructura Verificable Hoy</div>
+            <ul class="clean-list">
+              <li><strong>dApp Web (Vercel):</strong><br/><code>blockchain-sistema-electoral.vercel.app</code></li>
+              <li><strong>API &amp; Relayer (Render):</strong><br/><code>electoral-api-19jp.onrender.com</code></li>
+              <li><strong>Program ID (Solana Devnet):</strong><br/><code>5PQEtmQjB2uEuejUcndbHiL1Zo1CmfTSyxRHNBxtePWJ</code></li>
+              <li><strong>Fee Payer fondeado:</strong> <code>10 SOL</code> en Devnet · <code>dbOk: true</code> · <code>rpcOk: true</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 2: ARQUITECTURA EN PRODUCCIÓN ==================== -->
+    <section class="slide" data-slide="2">
+      <div class="slide-head-compact">
+        <div class="kicker">01 · Arquitectura Implementada</div>
+        <h2 class="slide-title">Sistema Completo en Producción (4 Capas Integradas)</h2>
+        <p class="slide-subtitle">Arquitectura real desplegada en Vercel, Render, Neon PostgreSQL y Solana Devnet desde un único monorepo.</p>
+      </div>
+
+      <div class="diagram-area">
+        <svg viewBox="0 0 1136 485" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Arquitectura desplegada en producción">
+          <defs>
+            <marker id="arr-navy" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 9 5 L 0 9 z" fill="#0F2942"/>
+            </marker>
+            <marker id="arr-em" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 9 5 L 0 9 z" fill="#059669"/>
+            </marker>
+          </defs>
+
+          <!-- Band 1: Frontend Vercel -->
+          <rect x="8" y="8" width="1120" height="106" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+          <rect x="8" y="8" width="168" height="106" rx="12" fill="#0F2942"/>
+          <text x="92" y="54" text-anchor="middle" fill="#34D399" font-size="11" font-weight="800" letter-spacing="1.2">CAPA WEB</text>
+          <text x="92" y="74" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="700">Vercel (Next.js)</text>
+          <text x="92" y="92" text-anchor="middle" fill="#94A3B8" font-size="11.5">HTTPS + CSP</text>
+
+          <rect x="196" y="24" width="215" height="74" rx="9" fill="#F8FAFC" stroke="#CBD5E1"/>
+          <text x="303" y="48" text-anchor="middle" fill="#0F2942" font-size="14" font-weight="800">/admin (Consejo 2-de-3)</text>
+          <text x="303" y="68" text-anchor="middle" fill="#475569" font-size="12">Phantom / Solflare</text>
+          <text x="303" y="85" text-anchor="middle" fill="#059669" font-size="11.5" font-weight="700">Propuestas &amp; Firmas</text>
+
+          <rect x="430" y="24" width="225" height="74" rx="9" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.5"/>
+          <text x="542" y="48" text-anchor="middle" fill="#065F46" font-size="14" font-weight="800">/vote (Ciudadano 0 SOL)</text>
+          <text x="542" y="68" text-anchor="middle" fill="#047857" font-size="12">Cédula + OTP · Boleta</text>
+          <text x="542" y="85" text-anchor="middle" fill="#065F46" font-size="11.5" font-weight="700">Sin Wallet · Recibo QR</text>
+
+          <rect x="674" y="24" width="215" height="74" rx="9" fill="#F8FAFC" stroke="#CBD5E1"/>
+          <text x="781" y="48" text-anchor="middle" fill="#0F2942" font-size="14" font-weight="800">/results (Público)</text>
+          <text x="781" y="68" text-anchor="middle" fill="#475569" font-size="12">Conteo en Vivo (Solo Lectura)</text>
+          <text x="781" y="85" text-anchor="middle" fill="#059669" font-size="11.5" font-weight="700">fetchMultiple PDAs</text>
+
+          <rect x="908" y="24" width="204" height="74" rx="9" fill="#F1F5F9" stroke="#94A3B8"/>
+          <text x="1010" y="48" text-anchor="middle" fill="#0F2942" font-size="13.5" font-weight="800">/api/rpc (Proxy)</text>
+          <text x="1010" y="68" text-anchor="middle" fill="#475569" font-size="11.5">Allowlist RPC + Rate Limit</text>
+          <text x="1010" y="85" text-anchor="middle" fill="#475569" font-size="11">Oculta claves RPC</text>
+
+          <!-- Arrows Band 1 -> Band 2 -->
+          <line x1="542" y1="98" x2="542" y2="152" stroke="#059669" stroke-width="2.2" marker-end="url(#arr-em)"/>
+          <text x="554" y="132" fill="#065F46" font-size="11.5" font-weight="700">HTTPS REST (CORS restringido)</text>
+          <line x1="1010" y1="98" x2="1010" y2="314" stroke="#0F2942" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arr-navy)"/>
+          <text x="1020" y="220" fill="#0F2942" font-size="11.5" font-weight="700">JSON-RPC</text>
+
+          <!-- Band 2: Backend Render + Neon -->
+          <rect x="8" y="156" width="972" height="114" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+          <rect x="8" y="156" width="168" height="114" rx="12" fill="#1E3A5F"/>
+          <text x="92" y="204" text-anchor="middle" fill="#6EE7B7" font-size="11" font-weight="800" letter-spacing="1.2">OFF-CHAIN</text>
+          <text x="92" y="224" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="700">Render + Neon</text>
+          <text x="92" y="242" text-anchor="middle" fill="#94A3B8" font-size="11.5">Docker + SSL/TLS</text>
+
+          <rect x="196" y="174" width="230" height="78" rx="9" fill="#F8FAFC" stroke="#CBD5E1"/>
+          <text x="311" y="198" text-anchor="middle" fill="#0F2942" font-size="14" font-weight="800">Neon PostgreSQL 16</text>
+          <text x="311" y="218" text-anchor="middle" fill="#475569" font-size="11.5">elections_offchain · voters</text>
+          <text x="311" y="236" text-anchor="middle" fill="#059669" font-size="11.5" font-weight="700">auth_audit_logs (Sin PII on-chain)</text>
+
+          <rect x="448" y="174" width="244" height="78" rx="9" fill="#F8FAFC" stroke="#CBD5E1"/>
+          <text x="570" y="198" text-anchor="middle" fill="#0F2942" font-size="14" font-weight="800">API Express + Merkle TS</text>
+          <text x="570" y="218" text-anchor="middle" fill="#475569" font-size="11.5">/auth/verify · /merkle-root · /health</text>
+          <text x="570" y="236" text-anchor="middle" fill="#059669" font-size="11.5" font-weight="700">JWT 15m + SHA-256 Proofs</text>
+
+          <rect x="714" y="174" width="246" height="78" rx="9" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
+          <text x="837" y="198" text-anchor="middle" fill="#065F46" font-size="14" font-weight="800">Fee Payer Relayer</text>
+          <text x="837" y="218" text-anchor="middle" fill="#047857" font-size="11.5">Construye cast_vote en servidor</text>
+          <text x="837" y="236" text-anchor="middle" fill="#065F46" font-size="11.5" font-weight="700">10 SOL Devnet · Anti-doble check</text>
+
+          <line x1="426" y1="213" x2="448" y2="213" stroke="#0F2942" stroke-width="1.8" marker-end="url(#arr-navy)" marker-start="url(#arr-navy)"/>
+          <line x1="692" y1="213" x2="714" y2="213" stroke="#059669" stroke-width="1.8" marker-end="url(#arr-em)"/>
+
+          <!-- Arrow Band 2 -> Band 3 -->
+          <line x1="837" y1="252" x2="837" y2="314" stroke="#059669" stroke-width="2.4" marker-end="url(#arr-em)"/>
+          <text x="640" y="294" fill="#065F46" font-size="12" font-weight="700">Tx cast_vote patrocinada (0 SOL votante)</text>
+
+          <!-- Band 3: On-Chain Solana Devnet -->
+          <rect x="8" y="318" width="1120" height="156" rx="12" fill="#0F2942"/>
+          <text x="34" y="348" fill="#34D399" font-size="12" font-weight="800" letter-spacing="1.3">CAPA ON-CHAIN · SOLANA DEVNET · PROGRAM ID: 5PQEtmQjB2uEuejUcndbHiL1Zo1CmfTSyxRHNBxtePWJ</text>
+
+          <rect x="34" y="366" width="194" height="86" rx="9" fill="rgba(255,255,255,0.08)" stroke="#34D399" stroke-width="1.2"/>
+          <text x="131" y="392" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="800">MultisigConfig</text>
+          <text x="131" y="413" text-anchor="middle" fill="#CBD5E1" font-size="11.5">Umbral 2-de-3</text>
+          <text x="131" y="432" text-anchor="middle" fill="#6EE7B7" font-size="11">seed: ["multisig"]</text>
+
+          <rect x="246" y="366" width="194" height="86" rx="9" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.28)"/>
+          <text x="343" y="392" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="800">Proposal</text>
+          <text x="343" y="413" text-anchor="middle" fill="#CBD5E1" font-size="11.5">Pending → Approved</text>
+          <text x="343" y="432" text-anchor="middle" fill="#94A3B8" font-size="11">seed: ["proposal", id]</text>
+
+          <rect x="458" y="366" width="194" height="86" rx="9" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.28)"/>
+          <text x="555" y="392" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="800">Election</text>
+          <text x="555" y="413" text-anchor="middle" fill="#CBD5E1" font-size="11.5">merkle_root (32B) + Clock</text>
+          <text x="555" y="432" text-anchor="middle" fill="#94A3B8" font-size="11">seed: ["election", id]</text>
+
+          <rect x="670" y="366" width="194" height="86" rx="9" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.28)"/>
+          <text x="767" y="392" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="800">Candidate</text>
+          <text x="767" y="413" text-anchor="middle" fill="#CBD5E1" font-size="11.5">Conteo checked_add(1)</text>
+          <text x="767" y="432" text-anchor="middle" fill="#94A3B8" font-size="11">seed: ["candidate", id, idx]</text>
+
+          <rect x="882" y="366" width="222" height="86" rx="9" fill="rgba(5,150,105,0.24)" stroke="#34D399" stroke-width="1.5"/>
+          <text x="993" y="392" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="800">VoteReceipt (Única)</text>
+          <text x="993" y="413" text-anchor="middle" fill="#D1FAE5" font-size="11.5">Bloqueo anti-doble voto</text>
+          <text x="993" y="432" text-anchor="middle" fill="#6EE7B7" font-size="11">seed: ["vote", id, voter_hash]</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 3: SMART CONTRACT RUST + ANCHOR ==================== -->
+    <section class="slide" data-slide="3">
+      <div class="slide-head">
+        <div class="kicker">02 · Smart Contract On-Chain · Daniel Haro</div>
+        <h2 class="slide-title">Programa Electoral en Rust + Anchor 1.2.2</h2>
+        <p class="slide-subtitle">Implementado en <code>programs/electoral-system/src/</code> con PDAs determinísticas, verificación Merkle on-chain y control temporal.</p>
+      </div>
+
+      <div class="cols-2">
+        <div class="col-card">
+          <div class="role-tag navy">Estructura Modular (5 archivos)</div>
+          <div class="card-h">7 Instrucciones y 5 Cuentas PDA</div>
+          <ul class="clean-list">
+            <li><strong>Gobernanza Multifirma:</strong> <code>initialize_multisig</code>, <code>create_proposal</code>, <code>approve_proposal</code> y <code>execute_update_members</code>.</li>
+            <li><strong>Ciclo Electoral:</strong> <code>execute_create_election</code> (crea <code>Election</code> + <code>Candidate[]</code>), <code>execute_pause_election</code> y <code>execute_finalize_election</code>.</li>
+            <li><strong>Sufragio Atómico:</strong> <code>cast_vote(election_id, candidate_id, voter_hash, merkle_proof)</code>.</li>
+            <li><strong>Espacio Seguro:</strong> cálculo explícito con <code>#[derive(InitSpace)]</code> y emisión de eventos (<code>ElectionOpened</code>, <code>VoteCast</code>, <code>ElectionFinalized</code>).</li>
+          </ul>
+        </div>
+
+        <div class="navy-panel">
+          <div class="role-tag" style="background:rgba(52,211,153,0.16);color:#6EE7B7;border-color:rgba(52,211,153,0.35);">Garantías Criptográficas</div>
+          <div class="card-h">3 Validaciones Atómicas en <code>cast_vote</code></div>
+          <ul class="clean-list">
+            <li><strong>1. Ventana Horaria (<code>Clock</code>):</strong> exige estado <code>Active</code> y <code>start_ts &lt;= now &lt;= end_ts</code>; si no, revierte con <code>ElectionNotActive</code>.</li>
+            <li><strong>2. Elegibilidad (<code>merkle.rs</code>):</strong> verifica <code>SHA-256</code> con pares ordenados <code>min(a,b) || max(a,b)</code> contra <code>Election.merkle_root</code> → <code>InvalidMerkleProof</code>.</li>
+            <li><strong>3. Anti-Doble Voto (<code>VoteReceipt</code>):</strong> la restricción <code>init</code> sobre <code>["vote", election_id, voter_hash]</code> impide físicamente votar dos veces → <code>AlreadyVoted</code>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 4: DESPLIEGUE ON-CHAIN DEVNET ==================== -->
+    <section class="slide" data-slide="4">
+      <div class="slide-head-compact">
+        <div class="kicker">03 · Evidencia On-Chain · Daniel Haro</div>
+        <h2 class="slide-title">Registro Oficial Desplegado en Solana Devnet</h2>
+        <p class="slide-subtitle">Todos los recursos son públicamente auditables en <code>explorer.solana.com/?cluster=devnet</code>.</p>
+      </div>
+
+      <table class="ed-table" style="margin-bottom:18px;">
+        <thead>
+          <tr>
+            <th style="width:30%;">Recurso On-Chain</th>
+            <th style="width:70%;">Dirección / Valor Verificado en Devnet</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Program ID (<code>electoral_system</code>)</strong></td>
+            <td><code>5PQEtmQjB2uEuejUcndbHiL1Zo1CmfTSyxRHNBxtePWJ</code></td>
+          </tr>
+          <tr>
+            <td><strong>ProgramData &amp; IDL Metadata</strong></td>
+            <td><code>63Hm6UHpF1oSBcCrQ9fuEL3VdbnKjbds7tp38PemrfVN</code> · IDL: <code>3jEBzfaB...1Whjjk</code></td>
+          </tr>
+          <tr>
+            <td><strong><code>MultisigConfig</code> PDA (2-de-3)</strong></td>
+            <td><code>53mWX76hd6eJSJzT6yRpiKpbBDGSNLBjUs38wLBeqJaW</code></td>
+          </tr>
+          <tr>
+            <td><strong>Tx Inicialización Multisig</strong></td>
+            <td><code>4Bq8RMDvV9bH6FhHzmjcsGTTwDrn21btk2vw8obGdLiSQEyqbPXDuP1RsTNxLSiPvuCLqXFFMU7XNSZL2cxZz9LQ</code></td>
+          </tr>
+          <tr>
+            <td><strong>Miembros del Consejo (3 Wallets)</strong></td>
+            <td>Daniel (1): <code>P1yymghm...Jdzk1</code> · Daniel (2): <code>5cp2qhG3...H6kw</code> · Ronald (3): <code>6jjn22Mf...GGU4N</code></td>
+          </tr>
+          <tr>
+            <td><strong>Fee Payer / Relayer (Devnet)</strong></td>
+            <td><code>6A8TG4n7RNChmTaD3Qrma4zteuYmZ4yTTh5BJZmGQ9Zo</code> (fondeado con <strong>10 SOL</strong>)</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout-bar">
+        <div style="font-size:15px;line-height:1.45;color:#E2E8F0;">
+          <strong>Gobernanza de actualizaciones:</strong> tras validar el ensayo E2E definitivo, la <code>Upgrade Authority</code> del programa se transfiere a una bóveda multifirma en <strong>Squads v4 (Devnet)</strong> controlada por las mismas 3 wallets del Consejo.
+        </div>
+        <div class="role-tag" style="background:rgba(52,211,153,0.18);color:#6EE7B7;border-color:rgba(52,211,153,0.4);white-space:nowrap;">IDL en packages/shared</div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 5: PANEL /admin Y /results ==================== -->
+    <section class="slide" data-slide="5">
+      <div class="slide-head">
+        <div class="kicker">04 · Gobernanza y Transparencia · Daniel Haro</div>
+        <h2 class="slide-title">Panel del Consejo (<code>/admin</code>) y Resultados (<code>/results</code>)</h2>
+        <p class="slide-subtitle">Dos módulos especializados dentro de la dApp Next.js desplegada en Vercel.</p>
+      </div>
+
+      <div class="cols-2">
+        <div class="col-card">
+          <div class="role-tag navy">Solo Consejo Electoral · Phantom / Solflare</div>
+          <div class="card-h">Panel Multifirma (<code>/admin</code>)</div>
+          <ul class="clean-list">
+            <li><strong>Estado de <code>MultisigConfig</code>:</strong> visualiza los 3 firmantes autorizados y el umbral <strong>2-de-3</strong>.</li>
+            <li><strong>Creación de Elecciones:</strong> formulario con título, fechas, candidatos y consulta automática del <code>Merkle Root</code> al backend en Render.</li>
+            <li><strong>Bandeja de Propuestas:</strong> seguimiento de firmas (<code>1/2</code> → <code>2/2</code>), aprobación y ejecución de apertura, pausa o cierre oficial.</li>
+            <li><strong>Errores claros:</strong> traduce errores Anchor como <code>UnauthorizedSigner</code> y <code>InvalidOrDuplicateApproval</code>.</li>
+          </ul>
+        </div>
+
+        <div class="col-card emerald-top">
+          <div class="role-tag">Acceso Público · Sin Billetera</div>
+          <div class="card-h">Tablero de Transparencia (<code>/results</code>)</div>
+          <ul class="clean-list">
+            <li><strong>Lectura directa de Devnet:</strong> consulta PDAs <code>Election</code> y <code>Candidate</code> mediante <code>fetchMultiple</code> determinístico (evita <em>rate-limits 429</em>).</li>
+            <li><strong>Conteo en tiempo real:</strong> barras de porcentaje por candidato, total de votos, estado (<code>Active</code> / <code>Paused</code> / <code>Finalized</code>) y <code>Merkle Root</code> copiable.</li>
+            <li><strong>Auditoría 1-clic:</strong> enlaces directos a <strong>Solana Explorer</strong> para el <code>Program ID</code> y cada PDA.</li>
+            <li><strong>Proxy <code>/api/rpc</code> endurecido:</strong> allowlist de métodos JSON-RPC y cabeceras HTTP de seguridad (CSP).</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 6: PRUEBAS Y SEGURIDAD ==================== -->
+    <section class="slide" data-slide="6">
+      <div class="slide-head">
+        <div class="kicker">05 · Calidad y Hardening · Daniel Haro</div>
+        <h2 class="slide-title">Verificación Automatizada y Seguridad de Extremo a Extremo</h2>
+        <p class="slide-subtitle">Cobertura de flujos positivos, ataques simulados y endurecimiento de la capa web.</p>
+      </div>
+
+      <div class="cols-3">
+        <div class="num-col">
+          <div class="big-num">01</div>
+          <div class="role-tag">8 / 8 Tests · Rust</div>
+          <div class="card-h"><code>cargo test</code> On-Chain</div>
+          <ul class="clean-list">
+            <li>Valida <code>packages/shared/merkle-vectors.json</code> bit a bit en Rust.</li>
+            <li>Rechaza pruebas Merkle alteradas y payloads inválidos.</li>
+            <li>Verifica límites <code>InitSpace</code> y ventanas temporales de <code>Clock</code>.</li>
+          </ul>
+        </div>
+
+        <div class="num-col">
+          <div class="big-num">02</div>
+          <div class="role-tag navy">Localnet · Anchor</div>
+          <div class="card-h"><code>anchor test</code> E2E</div>
+          <ul class="clean-list">
+            <li><strong>CU1:</strong> propuesta <code>1/2</code> → <code>2/2</code>, firmante externo rechazado, firma duplicada y expiración.</li>
+            <li><strong>CU2:</strong> voto con <code>Fee Payer</code> externo, bloqueo de doble voto (<code>AlreadyVoted</code>) y cierre sellado.</li>
+          </ul>
+        </div>
+
+        <div class="num-col">
+          <div class="big-num">03</div>
+          <div class="role-tag">PR #13 · Hardening</div>
+          <div class="card-h">Seguridad Web y API</div>
+          <ul class="clean-list">
+            <li>Proxy <code>/api/rpc</code> oculta claves RPC y filtra métodos permitidos.</li>
+            <li>Cabeceras <code>X-Frame-Options</code>, <code>X-Content-Type-Options</code> y CSP.</li>
+            <li><code>CORS_ORIGIN</code> restringido exclusivamente al dominio de Vercel.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 7: OFF-CHAIN NEON + MERKLE ==================== -->
+    <section class="slide" data-slide="7">
+      <div class="slide-head">
+        <div class="kicker">06 · Capa Off-Chain y Criptografía · Ronald Gómez</div>
+        <h2 class="slide-title">PostgreSQL en Neon y Motor de Árbol de Merkle <code>SHA-256</code></h2>
+        <p class="slide-subtitle">Privacidad total del ciudadano fuera de la blockchain con verificabilidad matemática on-chain.</p>
+      </div>
+
+      <div class="cols-2">
+        <div class="col-card">
+          <div class="role-tag navy">Neon PostgreSQL 16 (SSL/TLS)</div>
+          <div class="card-h">Padrón Privado y Auditoría</div>
+          <ul class="clean-list">
+            <li><strong>3 tablas relacionales:</strong> <code>elections_offchain</code>, <code>voters</code> (único por elección y cédula) y <code>auth_audit_logs</code>.</li>
+            <li><strong>Cero PII en Solana:</strong> las cédulas y nombres nunca salen del backend; solo se auditan eventos off-chain.</li>
+            <li><strong>Auto-inicialización idempotente:</strong> <code>AUTO_MIGRATE=true</code> y <code>AUTO_SEED=true</code> al arrancar en Render.</li>
+            <li><strong>Padrón sembrado (#1):</strong> <strong>30 ciudadanos</strong> (<code>25</code> habilitados + <code>5</code> no habilitados para pruebas negativas).</li>
+          </ul>
+        </div>
+
+        <div class="navy-panel">
+          <div class="role-tag" style="background:rgba(52,211,153,0.16);color:#6EE7B7;border-color:rgba(52,211,153,0.35);">Spec 1.0.0 · Rust = TypeScript</div>
+          <div class="card-h">Árbol de Merkle Determinístico</div>
+          <ul class="clean-list">
+            <li><strong>Hoja (32 bytes):</strong><br/><code>voter_hash = SHA256(cédula_normalizada + ":" + salt)</code></li>
+            <li><strong>Nodo interno (orden lexicográfico):</strong><br/><code>parent = SHA256(min(a, b) || max(a, b))</code> — elimina flags <code>is_left</code> y achica la transacción.</li>
+            <li><strong>Nivel impar:</strong> regla <code>promote</code> validada con vectores JSON compartidos (<code>merkle-vectors.json</code>).</li>
+            <li><strong>Merkle Root Padrón #1:</strong><br/><code>ffcb852e2ed52cb5d5531134099ae76a...9252638</code></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 8: API REST Y FEE PAYER RELAYER ==================== -->
+    <section class="slide" data-slide="8">
+      <div class="slide-head-compact">
+        <div class="kicker">07 · Backend &amp; Relayer · Ronald Gómez</div>
+        <h2 class="slide-title">API Electoral y Servicio Fee Payer en Render</h2>
+        <p class="slide-subtitle">Desplegada en <code>https://electoral-api-19jp.onrender.com</code> con contenedor Docker multi-stage y 15/15 tests Vitest.</p>
+      </div>
+
+      <table class="ed-table" style="margin-bottom:18px;">
+        <thead>
+          <tr>
+            <th style="width:31%;">Endpoint REST</th>
+            <th style="width:16%;">Consumidor</th>
+            <th style="width:53%;">Función y Seguridad Implementada</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>POST /api/elections/:id/merkle-root</code></td>
+            <td><code>/admin</code></td>
+            <td>Calcula y persiste el <code>merkleRoot</code> (32B) y <code>totalVoters</code> (25) ordenando el padrón habilitado determinísticamente.</td>
+          </tr>
+          <tr>
+            <td><code>POST /api/auth/verify</code></td>
+            <td><code>/vote</code></td>
+            <td>Valida cédula + OTP contra Neon, registra en <code>auth_audit_logs</code> y emite <strong>JWT temporal (15 min)</strong> + nombre enmascarado.</td>
+          </tr>
+          <tr>
+            <td><code>POST /api/vote/relay</code></td>
+            <td><code>/vote</code></td>
+            <td>Verifica JWT, deriva <code>voter_hash</code> + <code>merkle_proof</code>, pre-chequea <code>VoteReceipt</code> (<code>409 AlreadyVoted</code>) y firma como <strong>Fee Payer</strong>.</td>
+          </tr>
+          <tr>
+            <td><code>GET /health</code></td>
+            <td>Render / QA</td>
+            <td>Monitorea Neon (<code>dbOk</code>), RPC Devnet (<code>rpcOk</code>) y saldo del Fee Payer (<code>feePayerBalanceSol: 10</code>).</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout-bar">
+        <div style="font-size:15px;line-height:1.45;color:#E2E8F0;">
+          <strong>Protección anti-drenado del Fee Payer:</strong> el Relayer <strong>nunca</strong> acepta transacciones pre-armadas del cliente; construye exclusivamente en el servidor la instrucción Anchor <code>cast_vote</code> (discriminador <code>global:cast_vote</code> + Borsh) hacia el <code>PROGRAM_ID</code> oficial.
+        </div>
+        <div class="role-tag" style="background:rgba(52,211,153,0.18);color:#6EE7B7;border-color:rgba(52,211,153,0.4);white-space:nowrap;">15 / 15 Tests Vitest</div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 9: PORTAL DEL VOTANTE /vote ==================== -->
+    <section class="slide" data-slide="9">
+      <div class="slide-head">
+        <div class="kicker">08 · Experiencia Ciudadana · Ronald Gómez</div>
+        <h2 class="slide-title">Portal del Votante (<code>/vote</code>): 0 SOL y Recibo QR</h2>
+        <p class="slide-subtitle">Interfaz limpia sin botones de billetera ni jerga cripto — diseñada para cualquier ciudadano.</p>
+      </div>
+
+      <div class="cols-3">
+        <div class="num-col">
+          <div class="big-num">01</div>
+          <div class="role-tag navy">Identificación</div>
+          <div class="card-h">Cédula + OTP</div>
+          <ul class="clean-list">
+            <li>Carga automáticamente la elección activa desde Solana Devnet con su estado y horario.</li>
+            <li>Autentica contra <code>/api/auth/verify</code> y rechaza ciudadanos fuera del padrón (<code>VoterNotEligible</code>).</li>
+            <li>Muestra identidad enmascarada (ej. <em>Ana S*** M*** V***</em>).</li>
+          </ul>
+        </div>
+
+        <div class="num-col">
+          <div class="big-num">02</div>
+          <div class="role-tag">Boleta Electoral</div>
+          <div class="card-h">Selección y Confirmación</div>
+          <ul class="clean-list">
+            <li>Lee candidatos directamente desde las PDAs <code>Candidate</code> en Devnet.</li>
+            <li>Diálogo de confirmación explícito para evitar votos accidentales.</li>
+            <li>Envía a <code>/api/vote/relay</code> donde el Fee Payer cubre el gas en segundo plano.</li>
+          </ul>
+        </div>
+
+        <div class="num-col">
+          <div class="big-num">03</div>
+          <div class="role-tag">Auditoría Personal</div>
+          <div class="card-h">Recibo con Código QR</div>
+          <ul class="clean-list">
+            <li>Genera <strong>código QR</strong> (<code>qrcode.react</code>) apuntando directo a la transacción en <strong>Solana Explorer</strong>.</li>
+            <li><code>Tx Hash</code> completo con botón de copiar y enlace directo a <code>/results</code>.</li>
+            <li>Mensajes claros si ya votó (<code>AlreadyVoted</code>) o elección cerrada.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 10: DESPLIEGUE NUBE Y CI/CD ==================== -->
+    <section class="slide" data-slide="10">
+      <div class="slide-head-compact">
+        <div class="kicker">09 · DevOps, Nube ($0) y CI/CD · Ronald Gómez</div>
+        <h2 class="slide-title">Despliegue Reproducible y Pipeline GitHub Actions</h2>
+        <p class="slide-subtitle">Todo el sistema opera en la nube a costo $0 con integración continua verificada en cada push a <code>main</code>.</p>
+      </div>
+
+      <div class="cols-3" style="flex:0 0 auto;margin-bottom:20px;">
+        <div class="col-card" style="padding:20px 22px;">
+          <div class="role-tag navy">Base de Datos</div>
+          <div class="card-h" style="font-size:19px;">Neon PostgreSQL</div>
+          <p class="card-lead" style="font-size:14.5px;">Instancia administrada con <code>sslmode=require</code>, migraciones versionadas y padrón sembrado automáticamente.</p>
+        </div>
+
+        <div class="col-card emerald-top" style="padding:20px 22px;">
+          <div class="role-tag">Backend Docker</div>
+          <div class="card-h" style="font-size:19px;">Render Blueprint</div>
+          <p class="card-lead" style="font-size:14.5px;"><code>render.yaml</code> + <code>Dockerfile</code> multi-stage (<code>node:22-alpine</code>), healthcheck <code>/health</code> y <code>CORS_ORIGIN</code> restringido.</p>
+        </div>
+
+        <div class="col-card" style="padding:20px 22px;">
+          <div class="role-tag navy">Frontend dApp</div>
+          <div class="card-h" style="font-size:19px;">Vercel CI/CD</div>
+          <p class="card-lead" style="font-size:14.5px;">Despliegue continuo desde <code>main</code> con HTTPS automático, proxy <code>/api/rpc</code> y conexión en vivo a Render.</p>
+        </div>
+      </div>
+
+      <table class="ed-table">
+        <thead>
+          <tr>
+            <th style="width:28%;">Job en <code>.github/workflows/ci.yml</code></th>
+            <th style="width:52%;">Verificaciones Ejecutadas Automáticamente</th>
+            <th style="width:20%;">Estado en <code>main</code></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong><code>shared-and-api</code></strong></td>
+            <td><code>verify:merkle-vectors</code> · <code>tsc --noEmit</code> · <strong>15/15 Vitest</strong> · <code>build</code> · <code>docker build</code></td>
+            <td><span style="color:var(--emerald-dark);font-weight:800;">✓ En verde</span></td>
+          </tr>
+          <tr>
+            <td><strong><code>web</code></strong></td>
+            <td>Compilación completa <code>next build</code> (<code>/</code>, <code>/admin</code>, <code>/vote</code>, <code>/results</code>, <code>/api/rpc</code>) + lint y tipos</td>
+            <td><span style="color:var(--emerald-dark);font-weight:800;">✓ En verde</span></td>
+          </tr>
+          <tr>
+            <td><strong><code>smart-contract</code></strong></td>
+            <td><code>cargo test</code> sobre <code>programs/electoral-system</code> (<strong>8/8 tests</strong> de estados y vectores Merkle)</td>
+            <td><span style="color:var(--emerald-dark);font-weight:800;">✓ En verde</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ==================== SLIDE 11: GUION DEMO EN VIVO ==================== -->
+    <section class="slide" data-slide="11">
+      <div class="slide-head-compact">
+        <div class="kicker">10 · Demostración en Vivo (E2E) · Ambos</div>
+        <h2 class="slide-title">Validación Completa en Vivo sobre Solana Devnet</h2>
+        <p class="slide-subtitle">Recorrido de los dos casos de uso (flujos positivos y negativos) sobre <code>blockchain-sistema-electoral.vercel.app</code>.</p>
+      </div>
+
+      <div class="cols-2">
+        <div class="col-card" style="padding:22px 24px;">
+          <div class="role-tag navy">Caso de Uso 1 · /admin (Daniel)</div>
+          <div class="card-h">Gobernanza Multifirma (2-de-3)</div>
+          <ul class="clean-list">
+            <li><strong>1. Propuesta válida:</strong> Miembro 1 conecta Phantom, obtiene el <code>Merkle Root</code> desde Render y crea propuesta → <code>Pending (1/2)</code>.</li>
+            <li><strong>2. Prueba negativa:</strong> una wallet ajena intenta aprobar → rechazada on-chain con <code>UnauthorizedSigner</code>.</li>
+            <li><strong>3. Apertura atómica:</strong> Miembro 2 aprueba (<code>2/2</code>) y ejecuta <code>execute_create_election</code> → elección <strong>Active</strong> en Devnet y Explorer.</li>
+          </ul>
+        </div>
+
+        <div class="col-card emerald-top" style="padding:22px 24px;">
+          <div class="role-tag">Caso de Uso 2 · /vote y /results (Ronald)</div>
+          <div class="card-h">Voto sin Gas (0 SOL) y Cierre</div>
+          <ul class="clean-list">
+            <li><strong>1. No habilitado (negativo):</strong> cédula <code>0990000001</code> en <code>/vote</code> → denegada off-chain (<code>VoterNotEligible</code>).</li>
+            <li><strong>2. Voto ciudadano sin wallet:</strong> cédula <code>0912345678</code> + OTP <code>123456</code> → Fee Payer paga gas → recibo <strong>QR</strong> + <code>Tx Hash</code> en Explorer.</li>
+            <li><strong>3. Doble voto (negativo):</strong> mismo ciudadano intenta votar de nuevo → bloqueado con <code>AlreadyVoted</code>.</li>
+            <li><strong>4. Cierre oficial:</strong> resultados en vivo en <code>/results</code> y sellado multifirma <code>Finalized</code>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 12: RESULTADOS Y CIERRE ==================== -->
+    <section class="slide" data-slide="12">
+      <div class="slide-head-compact">
+        <div class="kicker">11 · Conclusiones y Proyección</div>
+        <h2 class="slide-title">Resultados Alcanzados y Evolución a Mainnet-Beta</h2>
+        <p class="slide-subtitle">Cumplimiento integral de los objetivos técnicos del anteproyecto con infraestructura real y auditable.</p>
+      </div>
+
+      <div class="metrics-row" style="margin-bottom:18px;">
+        <div class="metric-box">
+          <div class="metric-val">$0</div>
+          <div class="metric-lbl">Costo total en Devnet + Nube</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-val">0 SOL</div>
+          <div class="metric-lbl">Requeridos por el ciudadano</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-val">23+</div>
+          <div class="metric-lbl">Tests automatizados + CI verde</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-val">2-de-3</div>
+          <div class="metric-lbl">Quórum Multifirma on-chain</div>
+        </div>
+      </div>
+
+      <div class="cols-2" style="margin-bottom:16px;">
+        <div class="col-card" style="padding:20px 24px;">
+          <div class="card-h" style="font-size:19px;">Logros Clave del Sistema</div>
+          <ul class="clean-list" style="gap:9px;">
+            <li><strong>Sin punto único de fallo:</strong> toda regla crítica pasa por quórum multifirma on-chain.</li>
+            <li><strong>Privacidad + Integridad:</strong> padrón privado en Neon y verificación matemática en 32 bytes en Solana.</li>
+            <li><strong>Transparencia total:</strong> recibo QR auditable y conteo público en vivo sin intermediarios.</li>
+          </ul>
+        </div>
+
+        <div class="col-card emerald-top" style="padding:20px 24px;">
+          <div class="card-h" style="font-size:19px;">Hoja de Ruta a Producción Real</div>
+          <ul class="clean-list" style="gap:9px;">
+            <li><strong>Hardware Wallets &amp; Auditoría:</strong> Ledger/HSM en Squads v4 + auditoría externa previa a Mainnet-Beta.</li>
+            <li><strong>Identidad oficial:</strong> integración con Registro Civil / biometría en lugar de OTP simulado.</li>
+            <li><strong>Secreto reforzado:</strong> esquema <em>Commit-Reveal</em> o cifrado por umbral con llaves del Consejo.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout-bar">
+        <div style="font-size:15.5px;line-height:1.4;color:#E2E8F0;">
+          <strong>Aplicación en vivo:</strong> <code>https://blockchain-sistema-electoral.vercel.app</code> · <strong>Grupo 2:</strong> Daniel Haro &amp; Ronald Gómez
+        </div>
+        <div style="font-size:19px;font-weight:800;color:#34D399;white-space:nowrap;">Muchas gracias · Demo en Vivo</div>
+      </div>
+    </section>
+
+    <div class="slide-num-corner" id="slide-counter">01 / 12</div>
+    <div class="progress-line" id="progress-fill"></div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const total = slides.length;
+    let current = 0;
+
+    const stage = document.getElementById('stage');
+    const slideCounter = document.getElementById('slide-counter');
+    const progressFill = document.getElementById('progress-fill');
+
+    function rescale() {
+      const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+      stage.style.transform = 'scale(' + scale + ')';
+    }
+
+    function goTo(index) {
+      if (index < 0) index = 0;
+      if (index >= total) index = total - 1;
+      slides[current].classList.remove('active');
+      current = index;
+      slides[current].classList.add('active');
+
+      const num = current + 1;
+      slideCounter.textContent = String(num).padStart(2, '0') + ' / ' + String(total).padStart(2, '0');
+      progressFill.style.width = ((num / total) * 100).toFixed(2) + '%';
+      try {
+        window.history.replaceState(null, '', '#slide-' + num);
+      } catch (e) {}
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+      } else {
+        document.exitFullscreen && document.exitFullscreen();
+      }
+    }
+
+    document.getElementById('prev-btn').addEventListener('click', function () { goTo(current - 1); });
+    document.getElementById('next-btn').addEventListener('click', function () { goTo(current + 1); });
+
+    document.addEventListener('keydown', function (ev) {
+      const key = ev.key;
+      if (key === 'ArrowRight' || key === 'PageDown' || key === ' ') {
+        ev.preventDefault();
+        goTo(current + 1);
+      } else if (key === 'ArrowLeft' || key === 'PageUp') {
+        ev.preventDefault();
+        goTo(current - 1);
+      } else if (key === 'Home') {
+        ev.preventDefault();
+        goTo(0);
+      } else if (key === 'End') {
+        ev.preventDefault();
+        goTo(total - 1);
+      } else if (key === 'f' || key === 'F') {
+        toggleFullscreen();
+      }
+    });
+
+    let touchStartX = null;
+    stage.addEventListener('touchstart', function (ev) {
+      touchStartX = ev.changedTouches[0].clientX;
+    }, { passive: true });
+    stage.addEventListener('touchend', function (ev) {
+      if (touchStartX === null) return;
+      const dx = ev.changedTouches[0].clientX - touchStartX;
+      touchStartX = null;
+      if (Math.abs(dx) > 50) {
+        if (dx < 0) goTo(current + 1);
+        else goTo(current - 1);
+      }
+    }, { passive: true });
+
+    window.addEventListener('resize', rescale);
+    window.addEventListener('load', rescale);
+    rescale();
+
+    const hashMatch = window.location.hash.match(/^#slide-(\d+)$/);
+    const startIdx = hashMatch ? Math.max(0, Math.min(total - 1, parseInt(hashMatch[1], 10) - 1)) : 0;
+    goTo(startIdx);
+  })();
+</script>
+</body>
+</html>
