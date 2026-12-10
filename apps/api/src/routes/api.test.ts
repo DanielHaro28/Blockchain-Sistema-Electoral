@@ -97,6 +97,26 @@ describe("Electoral API REST routes", () => {
     });
   });
 
+  it("POST /api/elections/:id/merkle-root auto-provisions demo registry for new election IDs", async () => {
+    mockedQuery
+      .mockResolvedValueOnce({ rows: [], rowCount: 0 } as never) // election #2 not found yet
+      .mockResolvedValueOnce({ rows: [], rowCount: 1 } as never) // INSERT elections_offchain
+      .mockResolvedValueOnce({ rows: [], rowCount: 30 } as never) // batch INSERT voters
+      .mockResolvedValueOnce({
+        rows: [{ document_id: "0912345678" }, { document_id: "0923456789" }],
+        rowCount: 2,
+      } as never)
+      .mockResolvedValueOnce({ rows: [], rowCount: 1 } as never); // UPDATE merkle_root
+
+    const app = createApp({ config: TEST_CONFIG, relayer: mockRelayer });
+    const res = await request(app).post("/api/elections/2/merkle-root");
+
+    expect(res.status).toBe(200);
+    expect(res.body.electionId).toBe(2);
+    expect(res.body.totalVoters).toBe(2);
+    expect(res.body.merkleRoot).toMatch(/^[0-9a-f]{64}$/);
+  });
+
   it("POST /api/auth/verify issues JWT sessionToken for eligible voter and rejects invalid OTP / ineligible citizen", async () => {
     const app = createApp({ config: TEST_CONFIG, relayer: mockRelayer });
 

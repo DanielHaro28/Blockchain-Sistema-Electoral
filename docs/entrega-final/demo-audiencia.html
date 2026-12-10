@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Demo en Vivo — Portal del Votante y Padrón de Participantes</title>
+  <style>
+    :root {
+      --bg-outer: #E5E7EB;
+      --bg-slide: #FAF9F6;
+      --surface: #FFFFFF;
+      --surface-soft: #F1F5F9;
+      --navy: #0F2942;
+      --navy-soft: #1E3A5F;
+      --text: #0F172A;
+      --text-muted: #475569;
+      --text-subtle: #64748B;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+
+      --emerald: #059669;
+      --emerald-dark: #065F46;
+      --emerald-bg: #ECFDF5;
+      --emerald-border: #A7F3D0;
+
+      --font-sans: 'Segoe UI', 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'Cascadia Code', Consolas, monospace;
+      --shadow-slide: 0 24px 60px rgba(15, 23, 42, 0.14);
+      --shadow-card: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-outer);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #viewport {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #stage {
+      width: 1280px;
+      height: 720px;
+      background: var(--bg-slide);
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow-slide);
+      transform-origin: center center;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 46px 64px 40px;
+      display: none;
+      flex-direction: column;
+      background: var(--bg-slide);
+    }
+
+    .slide.active {
+      display: flex;
+      animation: fadeIn 0.22s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .kicker {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--emerald);
+      margin-bottom: 8px;
+    }
+
+    .slide-title {
+      font-size: 36px;
+      font-weight: 850;
+      line-height: 1.12;
+      color: var(--navy);
+      letter-spacing: -0.02em;
+    }
+
+    .slide-title span { color: var(--emerald); }
+
+    .slide-subtitle {
+      font-size: 17px;
+      line-height: 1.4;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .accent-rule {
+      width: 56px;
+      height: 4px;
+      background: var(--emerald);
+      border-radius: 2px;
+      margin-top: 12px;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.92em;
+      background: var(--surface-soft);
+      color: var(--navy);
+      padding: 2px 7px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+    }
+
+    /* Slide 1: QR Split */
+    .qr-layout {
+      display: grid;
+      grid-template-columns: 460px 1fr;
+      gap: 36px;
+      flex: 1;
+      min-height: 0;
+      margin-top: 22px;
+      align-items: stretch;
+    }
+
+    .qr-card {
+      background: var(--surface);
+      border: 2px solid var(--emerald-border);
+      border-top: 6px solid var(--emerald);
+      border-radius: 16px;
+      padding: 26px 24px 22px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    .qr-frame {
+      background: #FFFFFF;
+      padding: 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+      line-height: 0;
+    }
+
+    .qr-url {
+      font-family: var(--font-mono);
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--navy);
+      background: var(--emerald-bg);
+      border: 1px solid var(--emerald-border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .navy-panel {
+      background: var(--navy);
+      color: #FFFFFF;
+      border-radius: 16px;
+      padding: 34px 36px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .step-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    .step-badge {
+      flex-shrink: 0;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: rgba(52, 211, 153, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: #6EE7B7;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 17px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step-title {
+      font-size: 19px;
+      font-weight: 750;
+      color: #FFFFFF;
+      margin-bottom: 3px;
+    }
+
+    .step-desc {
+      font-size: 15.5px;
+      line-height: 1.45;
+      color: #CBD5E1;
+    }
+
+    .otp-banner {
+      background: rgba(5, 150, 105, 0.22);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      border-radius: 12px;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .otp-code {
+      font-family: var(--font-mono);
+      font-size: 28px;
+      font-weight: 850;
+      letter-spacing: 0.16em;
+      color: #6EE7B7;
+    }
+
+    /* Slide 2: Voter Grid */
+    .voters-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px 16px;
+      flex: 1;
+      min-height: 0;
+      margin-top: 16px;
+      align-content: start;
+    }
+
+    .voter-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--emerald);
+      border-radius: 9px;
+      padding: 9px 14px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: opacity 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+      user-select: none;
+    }
+
+    .voter-card:hover {
+      border-color: var(--emerald);
+      background: #F8FAFC;
+    }
+
+    .voter-card.used {
+      opacity: 0.42;
+      border-left-color: #94A3B8;
+      text-decoration: line-through;
+    }
+
+    .voter-id {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--navy);
+      letter-spacing: 0.03em;
+    }
+
+    .voter-name {
+      font-size: 13px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 195px;
+      text-align: right;
+    }
+
+    .footer-bar {
+      margin-top: 14px;
+      background: var(--navy);
+      color: #FFFFFF;
+      border-radius: 10px;
+      padding: 12px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 14.5px;
+      flex-shrink: 0;
+    }
+
+    .footer-bar code {
+      background: rgba(255, 255, 255, 0.14);
+      color: #6EE7B7;
+      border-color: rgba(255, 255, 255, 0.25);
+      font-weight: 700;
+    }
+
+    /* Slide Number & Progress Line */
+    .slide-num-corner {
+      position: absolute;
+      right: 34px;
+      bottom: 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #94A3B8;
+      font-family: var(--font-mono);
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .progress-line {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 3px;
+      background: var(--emerald);
+      width: 50%;
+      transition: width 0.25s ease;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    /* Invisible Edge Navigation Arrows */
+    .edge-nav {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      z-index: 30;
+      color: var(--navy);
+      font-size: 34px;
+      font-weight: 300;
+    }
+
+    .edge-nav.left { left: 0; }
+    .edge-nav.right { right: 0; }
+    .edge-nav:hover { opacity: 0.72; }
+
+    /* Print to PDF */
+    @media print {
+      @page { size: 1280px 720px landscape; margin: 0; }
+      html, body { width: auto; height: auto; overflow: visible; background: var(--bg-slide); }
+      #viewport { width: auto; height: auto; display: block; overflow: visible; }
+      #stage { width: 1280px !important; height: auto !important; transform: none !important; box-shadow: none; overflow: visible; }
+      .edge-nav, .progress-line, .slide-num-corner { display: none !important; }
+      .slide { position: relative !important; display: flex !important; width: 1280px; height: 720px; page-break-after: always; break-after: page; }
+      .slide:last-child { page-break-after: auto; break-after: auto; }
+    }
+  </style>
+</head>
+<body>
+<div id="viewport">
+  <div id="stage">
+    <button class="edge-nav left" id="prev-btn" type="button" aria-label="Anterior">‹</button>
+    <button class="edge-nav right" id="next-btn" type="button" aria-label="Siguiente">›</button>
+
+    <!-- ==================== LÁMINA 1: QR DEL PORTAL ==================== -->
+    <section class="slide active" data-slide="1">
+      <div>
+        <div class="kicker">Demostración Interactiva en Vivo · Solana Devnet</div>
+        <h1 class="slide-title">Escanea y Vota <span>sin Billetera</span> (0 SOL)</h1>
+        <p class="slide-subtitle">Prueba el Portal del Votante desde tu teléfono: voto patrocinado por el Fee Payer y recibo verificable en Solana Explorer.</p>
+      </div>
+
+      <div class="qr-layout">
+        <div class="qr-card">
+          <div class="qr-frame">
+            <svg height="340" width="340" viewBox="0 0 33 33" role="img" aria-label="Código QR Portal del Votante"><path fill="#FFFFFF" d="M0,0 h33v33H0z" shape-rendering="crispEdges"></path><path fill="#0F2942" d="M0 0h7v1H0zM8 0h2v1H8zM11 0h3v1H11zM16 0h2v1H16zM19 0h3v1H19zM23 0h1v1H23zM26,0 h7v1H26zM0 1h1v1H0zM6 1h1v1H6zM8 1h2v1H8zM11 1h3v1H11zM18 1h1v1H18zM23 1h2v1H23zM26 1h1v1H26zM32,1 h1v1H32zM0 2h1v1H0zM2 2h3v1H2zM6 2h1v1H6zM9 2h2v1H9zM17 2h1v1H17zM19 2h1v1H19zM23 2h1v1H23zM26 2h1v1H26zM28 2h3v1H28zM32,2 h1v1H32zM0 3h1v1H0zM2 3h3v1H2zM6 3h1v1H6zM8 3h5v1H8zM14 3h1v1H14zM16 3h1v1H16zM19 3h1v1H19zM22 3h3v1H22zM26 3h1v1H26zM28 3h3v1H28zM32,3 h1v1H32zM0 4h1v1H0zM2 4h3v1H2zM6 4h1v1H6zM10 4h1v1H10zM14 4h1v1H14zM17 4h1v1H17zM20 4h1v1H20zM22 4h1v1H22zM24 4h1v1H24zM26 4h1v1H26zM28 4h3v1H28zM32,4 h1v1H32zM0 5h1v1H0zM6 5h1v1H6zM10 5h5v1H10zM17 5h1v1H17zM19 5h4v1H19zM26 5h1v1H26zM32,5 h1v1H32zM0 6h7v1H0zM8 6h1v1H8zM10 6h1v1H10zM12 6h1v1H12zM14 6h1v1H14zM16 6h1v1H16zM18 6h1v1H18zM20 6h1v1H20zM22 6h1v1H22zM24 6h1v1H24zM26,6 h7v1H26zM8 7h1v1H8zM10 7h3v1H10zM17 7h2v1H17zM22 7h1v1H22zM24 7h1v1H24zM0 8h1v1H0zM2 8h2v1H2zM5 8h3v1H5zM14 8h1v1H14zM16 8h4v1H16zM21 8h1v1H21zM23 8h1v1H23zM26 8h1v1H26zM29 8h1v1H29zM31,8 h2v1H31zM2 9h2v1H2zM7 9h2v1H7zM10 9h1v1H10zM12 9h1v1H12zM16 9h1v1H16zM19 9h3v1H19zM23 9h1v1H23zM26 9h2v1H26zM29,9 h4v1H29zM1 10h7v1H1zM10 10h1v1H10zM12 10h1v1H12zM14 10h1v1H14zM16 10h2v1H16zM23 10h7v1H23zM31,10 h2v1H31zM0 11h2v1H0zM4 11h2v1H4zM7 11h1v1H7zM11 11h4v1H11zM18 11h1v1H18zM22 11h2v1H22zM27 11h1v1H27zM29 11h1v1H29zM32,11 h1v1H32zM2 12h2v1H2zM5 12h2v1H5zM8 12h1v1H8zM10 12h1v1H10zM12 12h1v1H12zM15 12h1v1H15zM18 12h1v1H18zM22 12h1v1H22zM24 12h2v1H24zM27 12h3v1H27zM31,12 h2v1H31zM0 13h1v1H0zM2 13h4v1H2zM10 13h2v1H10zM13 13h1v1H13zM16 13h4v1H16zM21 13h2v1H21zM25 13h1v1H25zM27 13h1v1H27zM29 13h1v1H29zM31 13h1v1H31zM6 14h1v1H6zM8 14h1v1H8zM11 14h3v1H11zM15 14h2v1H15zM18 14h2v1H18zM22 14h1v1H22zM26 14h1v1H26zM30 14h1v1H30zM2 15h1v1H2zM4 15h1v1H4zM7 15h4v1H7zM12 15h1v1H12zM14 15h1v1H14zM16 15h1v1H16zM18 15h1v1H18zM20 15h2v1H20zM25 15h2v1H25zM29 15h2v1H29zM3 16h5v1H3zM13 16h1v1H13zM15 16h1v1H15zM18 16h1v1H18zM21 16h2v1H21zM25 16h2v1H25zM28 16h3v1H28zM3 17h1v1H3zM5 17h1v1H5zM8 17h4v1H8zM14 17h2v1H14zM17 17h1v1H17zM20 17h1v1H20zM22 17h5v1H22zM28 17h2v1H28zM31,17 h2v1H31zM1 18h1v1H1zM3 18h1v1H3zM5 18h2v1H5zM8 18h1v1H8zM10 18h1v1H10zM12 18h1v1H12zM15 18h3v1H15zM20 18h2v1H20zM27 18h2v1H27zM30 18h2v1H30zM0 19h1v1H0zM2 19h4v1H2zM7 19h2v1H7zM14 19h1v1H14zM16 19h1v1H16zM24 19h1v1H24zM28 19h1v1H28zM32,19 h1v1H32zM0 20h1v1H0zM3 20h1v1H3zM6 20h2v1H6zM11 20h5v1H11zM18 20h1v1H18zM20 20h4v1H20zM27 20h1v1H27zM29 20h2v1H29zM0 21h1v1H0zM2 21h4v1H2zM7 21h4v1H7zM12 21h2v1H12zM15 21h1v1H15zM18 21h4v1H18zM23 21h1v1H23zM26 21h1v1H26zM30 21h1v1H30zM32,21 h1v1H32zM2 22h1v1H2zM4 22h1v1H4zM6 22h1v1H6zM8 22h2v1H8zM11 22h1v1H11zM13 22h1v1H13zM16 22h3v1H16zM23 22h2v1H23zM26 22h1v1H26zM28 22h1v1H28zM31,22 h2v1H31zM1 23h1v1H1zM8 23h1v1H8zM10 23h2v1H10zM13 23h2v1H13zM16 23h1v1H16zM18 23h1v1H18zM20 23h1v1H20zM24 23h4v1H24zM29 23h1v1H29zM31 23h1v1H31zM0 24h1v1H0zM4 24h3v1H4zM9 24h3v1H9zM14 24h2v1H14zM17 24h1v1H17zM19 24h1v1H19zM22 24h1v1H22zM24 24h5v1H24zM31 24h1v1H31zM8 25h4v1H8zM13 25h1v1H13zM15 25h1v1H15zM17 25h1v1H17zM19 25h3v1H19zM23 25h2v1H23zM28 25h2v1H28zM31 25h1v1H31zM0 26h7v1H0zM8 26h2v1H8zM13 26h1v1H13zM19 26h1v1H19zM21 26h1v1H21zM23 26h2v1H23zM26 26h1v1H26zM28 26h1v1H28zM0 27h1v1H0zM6 27h1v1H6zM8 27h1v1H8zM11 27h3v1H11zM15 27h1v1H15zM19 27h6v1H19zM28,27 h5v1H28zM0 28h1v1H0zM2 28h3v1H2zM6 28h1v1H6zM9 28h3v1H9zM13 28h1v1H13zM17 28h1v1H17zM19 28h10v1H19zM30 28h1v1H30zM32,28 h1v1H32zM0 29h1v1H0zM2 29h3v1H2zM6 29h1v1H6zM8 29h1v1H8zM14 29h1v1H14zM17 29h2v1H17zM20 29h2v1H20zM27 29h1v1H27zM29 29h2v1H29zM32,29 h1v1H32zM0 30h1v1H0zM2 30h3v1H2zM6 30h1v1H6zM8 30h1v1H8zM12 30h3v1H12zM21 30h1v1H21zM23 30h1v1H23zM26 30h2v1H26zM30 30h1v1H30zM0 31h1v1H0zM6 31h1v1H6zM12 31h8v1H12zM22 31h3v1H22zM26 31h4v1H26zM32,31 h1v1H32zM0 32h7v1H0zM8 32h1v1H8zM11 32h9v1H11zM21 32h1v1H21zM23 32h1v1H23zM26 32h1v1H26zM28 32h1v1H28zM30 32h1v1H30z" shape-rendering="crispEdges"></path></svg>
+          </div>
+          <div class="qr-url">blockchain-sistema-electoral.vercel.app/vote</div>
+        </div>
+
+        <div class="navy-panel">
+          <div style="display:flex;flex-direction:column;gap:24px;">
+            <div class="step-item">
+              <div class="step-badge">01</div>
+              <div>
+                <div class="step-title">Abre el Portal del Votante</div>
+                <div class="step-desc">Escanea el código QR con la cámara de tu teléfono. No necesitas instalar ninguna billetera ni tener criptomonedas.</div>
+              </div>
+            </div>
+
+            <div class="step-item">
+              <div class="step-badge">02</div>
+              <div>
+                <div class="step-title">Ingresa una cédula del padrón + OTP</div>
+                <div class="step-desc">Toma una cédula disponible de la siguiente lámina (una por persona) e ingresa el código de verificación de prueba.</div>
+              </div>
+            </div>
+
+            <div class="step-item">
+              <div class="step-badge">03</div>
+              <div>
+                <div class="step-title">Emite tu voto y audítalo en vivo</div>
+                <div class="step-desc">Elige tu candidato, confirma y recibe tu <strong>comprobante QR</strong> verificable en <strong>Solana Explorer</strong> mientras sube el conteo en <code>/results</code>.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="otp-banner">
+            <div>
+              <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#A7F3D0;">Código OTP para todos los participantes</div>
+              <div style="font-size:14px;color:#E2E8F0;margin-top:2px;">Solo 1 voto permitido por cédula (bloqueo anti-doble voto on-chain)</div>
+            </div>
+            <div class="otp-code">123456</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== LÁMINA 2: PADRÓN DE PARTICIPANTES ==================== -->
+    <section class="slide" data-slide="2">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;">
+        <div>
+          <div class="kicker">Elección #1 · Padrón Habilitado para Audiencia</div>
+          <h2 class="slide-title">Participantes Habilitados para <span>Votar en Vivo</span></h2>
+          <p class="slide-subtitle">Elige una cédula disponible e ingrésala con OTP <code>123456</code>. <span style="color:var(--text-subtle);font-size:14.5px;">(Haz clic en una tarjeta para marcarla como usada)</span></p>
+        </div>
+      </div>
+
+      <div class="voters-grid" id="voters-grid">
+        <div class="voter-card"><span class="voter-id">0950000001</span><span class="voter-name">Valeria Mendoza</span></div>
+        <div class="voter-card"><span class="voter-id">0950000002</span><span class="voter-name">Jorge Zambrano</span></div>
+        <div class="voter-card"><span class="voter-id">0950000003</span><span class="voter-name">Camila Salazar</span></div>
+
+        <div class="voter-card"><span class="voter-id">0950000004</span><span class="voter-name">Mateo Herrera</span></div>
+        <div class="voter-card"><span class="voter-id">0950000005</span><span class="voter-name">Lucía Castro</span></div>
+        <div class="voter-card"><span class="voter-id">0950000006</span><span class="voter-name">Esteban Navarro</span></div>
+
+        <div class="voter-card"><span class="voter-id">0950000007</span><span class="voter-name">Paula Romero</span></div>
+        <div class="voter-card"><span class="voter-id">0950000008</span><span class="voter-name">Sebastián Vargas</span></div>
+        <div class="voter-card"><span class="voter-id">0950000009</span><span class="voter-name">Daniela Reyes</span></div>
+
+        <div class="voter-card"><span class="voter-id">0950000010</span><span class="voter-name">Andrés Aguilar</span></div>
+        <div class="voter-card"><span class="voter-id">0950000011</span><span class="voter-name">Sofía Espinoza</span></div>
+        <div class="voter-card"><span class="voter-id">0950000012</span><span class="voter-name">Nicolás Delgado</span></div>
+
+        <div class="voter-card"><span class="voter-id">0950000013</span><span class="voter-name">Isabella Ponce</span></div>
+        <div class="voter-card"><span class="voter-id">0950000014</span><span class="voter-name">Fernando Benítez</span></div>
+        <div class="voter-card"><span class="voter-id">0950000015</span><span class="voter-name">Gabriela Córdova</span></div>
+
+        <div class="voter-card"><span class="voter-id">0950000016</span><span class="voter-name">Ricardo Molina</span></div>
+        <div class="voter-card"><span class="voter-id">0950000017</span><span class="voter-name">Natalia Guerrero</span></div>
+        <div class="voter-card"><span class="voter-id">0950000018</span><span class="voter-name">Martín Serrano</span></div>
+
+        <div class="voter-card"><span class="voter-id">0950000019</span><span class="voter-name">Elena Carrillo</span></div>
+        <div class="voter-card"><span class="voter-id">0950000020</span><span class="voter-name">Adrián Ortega</span></div>
+        <div class="voter-card"><span class="voter-id">0950000021</span><span class="voter-name">Carolina Tapia</span></div>
+      </div>
+
+      <div class="footer-bar">
+        <div>Portal: <code>blockchain-sistema-electoral.vercel.app/vote</code></div>
+        <div>OTP: <code>123456</code></div>
+        <div>Prueba NO habilitado: <code>0990000001</code></div>
+      </div>
+    </section>
+
+    <div class="slide-num-corner" id="slide-counter">01 / 02</div>
+    <div class="progress-line" id="progress-fill"></div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const total = slides.length;
+    let current = 0;
+
+    const stage = document.getElementById('stage');
+    const slideCounter = document.getElementById('slide-counter');
+    const progressFill = document.getElementById('progress-fill');
+
+    function rescale() {
+      const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+      stage.style.transform = 'scale(' + scale + ')';
+    }
+
+    function goTo(index) {
+      if (index < 0) index = 0;
+      if (index >= total) index = total - 1;
+      slides[current].classList.remove('active');
+      current = index;
+      slides[current].classList.add('active');
+
+      const num = current + 1;
+      slideCounter.textContent = String(num).padStart(2, '0') + ' / ' + String(total).padStart(2, '0');
+      progressFill.style.width = ((num / total) * 100).toFixed(2) + '%';
+      try {
+        window.history.replaceState(null, '', '#slide-' + num);
+      } catch (e) {}
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+      } else {
+        document.exitFullscreen && document.exitFullscreen();
+      }
+    }
+
+    document.getElementById('prev-btn').addEventListener('click', function () { goTo(current - 1); });
+    document.getElementById('next-btn').addEventListener('click', function () { goTo(current + 1); });
+
+    document.querySelectorAll('.voter-card').forEach(function (card) {
+      card.addEventListener('click', function () {
+        card.classList.toggle('used');
+      });
+    });
+
+    document.addEventListener('keydown', function (ev) {
+      const key = ev.key;
+      if (key === 'ArrowRight' || key === 'PageDown' || key === ' ') {
+        ev.preventDefault();
+        goTo(current + 1);
+      } else if (key === 'ArrowLeft' || key === 'PageUp') {
+        ev.preventDefault();
+        goTo(current - 1);
+      } else if (key === 'Home') {
+        ev.preventDefault();
+        goTo(0);
+      } else if (key === 'End') {
+        ev.preventDefault();
+        goTo(total - 1);
+      } else if (key === 'f' || key === 'F') {
+        toggleFullscreen();
+      }
+    });
+
+    window.addEventListener('resize', rescale);
+    window.addEventListener('load', rescale);
+    rescale();
+
+    const hashMatch = window.location.hash.match(/^#slide-(\d+)$/);
+    const startIdx = hashMatch ? Math.max(0, Math.min(total - 1, parseInt(hashMatch[1], 10) - 1)) : 0;
+    goTo(startIdx);
+  })();
+</script>
+</body>
+</html>
