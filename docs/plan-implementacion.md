@@ -272,7 +272,9 @@ Antes de implementar módulos en paralelo, ambos integrantes congelarán en `pac
 | **Program ID (`electoral_system`)** | `5PQEtmQjB2uEuejUcndbHiL1Zo1CmfTSyxRHNBxtePWJ` |
 | **ProgramData Address** | `63Hm6UHpF1oSBcCrQ9fuEL3VdbnKjbds7tp38PemrfVN` |
 | **IDL Metadata Account** | `3jEBzfaBqjrYY69m5quoBHyNikAfxpcZwM2YBj1Whjjk` |
-| **Upgrade Authority (temporal)** | `BW4nxt2KdVmVahqQ9dp7jLUX6gRaA7hPY9rTBm1TBep9` *(pendiente transferir a Squads v4 Devnet en Fase 4)* |
+| **Upgrade Authority (Squads v4 Vault)** | `7hD6xxkd3WctUFrbQ1X9SgPhNEZebU4fvgS8nfoMM6vB` (umbral `2-de-3` en [Squads v4 Devnet](https://devnet.squads.so/squads/7hD6xxkd3WctUFrbQ1X9SgPhNEZebU4fvgS8nfoMM6vB/home)) |
+| **Squads v4 Multisig PDA** | `2aJVPjRdaPWMFVeNBKB6W4BeyGYyRZph5nz7zALd2Sca` ([Tx Creación](https://explorer.solana.com/tx/3ZX9MNQkbXBSsSZ8HRwyWyrhA47Mr8nNywVwgEwZjsnyTsnt5asP84u4cHxFxEx6Kw4BRiMYdtYskNXsDsqiwun3?cluster=devnet)) |
+| **Tx Transferencia Upgrade Authority** | [`5qrdXcnDb...faxvU1nucX`](https://explorer.solana.com/tx/5qrdXcnDb9tbCF5ryfRH95me6yMe66h4tKXykHoeMqf9B9kMj35SH2VnjkFRn5zj55ZaoK6ePJU7dUFaxvU1nucX?cluster=devnet) |
 | **Solana Explorer (Devnet)** | `https://explorer.solana.com/address/5PQEtmQjB2uEuejUcndbHiL1Zo1CmfTSyxRHNBxtePWJ?cluster=devnet` |
 | **`MultisigConfig` PDA** | `53mWX76hd6eJSJzT6yRpiKpbBDGSNLBjUs38wLBeqJaW` (umbral `2-de-3`) |
 | **Tx Inicialización Multisig** | [`4Bq8RMDvV...2cxZz9LQ`](https://explorer.solana.com/tx/4Bq8RMDvV9bH6FhHzmjcsGTTwDrn21btk2vw8obGdLiSQEyqbPXDuP1RsTNxLSiPvuCLqXFFMU7XNSZL2cxZz9LQ?cluster=devnet) |
@@ -309,7 +311,7 @@ Antes de implementar módulos en paralelo, ambos integrantes congelarán en `pac
 - [x] **Ronald:** Desplegar contenedor `apps/api` en **Render**, **Railway** o **Fly.io** inyectando variables de entorno seguras y verificar `GET /health`.
 - [x] **Ronald:** Configurar GitHub Actions CI (tests Anchor, lint/build de `apps/api` y `apps/web`).
 - [x] **Daniel / Ronald:** Desplegar `apps/web` en **Vercel** o **Cloudflare Pages** con despliegue continuo desde `main` y variables `NEXT_PUBLIC_*`.
-- [ ] **Daniel:** Una vez congelado y probado el contrato definitivo, transferir la `Upgrade Authority` del programa en Devnet (`solana program set-upgrade-authority`) a una cuenta multifirma en **Squads v4 (Devnet)** controlada por las mismas 3 wallets del Consejo.
+- [x] **Daniel:** Una vez congelado y probado el contrato definitivo, transferir la `Upgrade Authority` del programa en Devnet (`solana program set-upgrade-authority`) a una cuenta multifirma en **Squads v4 (Devnet)** controlada por las mismas 3 wallets del Consejo.
 - [ ] **Ambos:** Ejecutar ensayo completo del guion de demostración en vivo (Sección 8).
 
 ---
